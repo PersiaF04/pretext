@@ -557,7 +557,7 @@ function joinCall() {
   if (REVIEW || joined) return;
   joined = true; $("call").style.display = "none"; $("b-meet").textContent = "";
   logEvent("call_shown");
-  focusWin("wMeet"); startCam(); setTimeout(allowShare, 60000);
+  focusWin("wMeet"); startCam(); setTimeout(allowShare, 20000);
   if (window.startVoice && window.voiceVars) window.startVoice(window.voiceVars);
   const start = Date.now();
   setInterval(() => { const s = Math.floor((Date.now() - start) / 1000); $("timer").textContent = `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`; }, 1000);
