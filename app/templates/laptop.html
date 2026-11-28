@@ -64,7 +64,7 @@
   <p class="muted" style="margin:0">Incoming call</p>
   <h3 style="margin:4px 0">Sarah Chen – Halden Labs</h3>
   {% if elevenlabs_agent_id %}
-    <elevenlabs-convai agent-id="{{ elevenlabs_agent_id }}" id="convai"></elevenlabs-convai>
+    <div id="convai-slot"></div>
     <script src="https://unpkg.com/@elevenlabs/convai-widget-embed" async></script>
   {% else %}
     <p class="muted">Set ELEVENLABS_AGENT_ID to take the call.</p>
@@ -95,8 +95,13 @@ function showCampaign(r) {
   $("subject").textContent = r.email_subject;
   $("body").textContent = r.email_body;
   $("email").style.display = "block"; $("unread").textContent = "1";
-  const conv = $("convai");
-  if (conv) conv.setAttribute("dynamic-variables", JSON.stringify({ hook: r.hook, call_brief: r.call_brief, first_name: "{{ p.name.split()[0] }}" }));
+  const slot = $("convai-slot");
+  if (slot && !REVIEW) {  // build the call widget only now, with Holo's recon baked in
+    const w = document.createElement("elevenlabs-convai");
+    w.setAttribute("agent-id", "{{ elevenlabs_agent_id }}");
+    w.setAttribute("dynamic-variables", JSON.stringify({ hook: r.hook, call_brief: r.call_brief, first_name: "{{ p.name.split()[0] }}" }));
+    slot.appendChild(w);
+  }
   const wait = REVIEW ? 0 : 4000;
   setTimeout(() => { $("dm").style.display = "block"; $("unread").textContent = "2"; logEvent("dm_shown"); }, wait);
   setTimeout(() => { $("invite").style.display = "block"; $("unread").textContent = "3"; logEvent("invite_shown"); }, wait * 2);

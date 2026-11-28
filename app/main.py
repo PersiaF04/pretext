@@ -61,7 +61,7 @@ def _holo_role(drill_id: str, role: str, run: Callable[[holo.Hooks], dict], fall
             hooks = holo.Hooks(
                 on_live=lambda url: _set_holo(drill_id, role, status="running", live=url),
                 on_say=lambda text: _set_holo(drill_id, role, say=text),
-                on_finding=lambda key, ev: state.add_event(drill_id, f"blast:{key}", ev),
+                on_finding=lambda key, ev: state.add_event(drill_id, f"blast:{key}", ev, prefer=True),
             )
             result = run(hooks)
             _set_holo(drill_id, role, status="done")
