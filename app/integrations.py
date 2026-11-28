@@ -11,22 +11,21 @@ log = logging.getLogger("pretext.integrations")
 MEMORY_FILE = Path(__file__).resolve().parent.parent / "data" / "memory.json"
 
 
-def _alert(title: str, description: str, dedup_key: str, metadata: dict) -> None:
+def _alert(title: str, description: str, dedup_key: str, metadata: dict, drill_id: str) -> None:
+    """POST /v2/alert_events/http/{id}, see https://docs.incident.io/api-reference/alert-events-v2/create"""
     url, token = os.environ.get("INCIDENT_IO_ALERT_URL"), os.environ.get("INCIDENT_IO_TOKEN")
-    if not url or not token:
+    # The source's URL may already carry ?token=...; otherwise its secret goes in a Bearer header.
+    if not url or not (token or "token=" in url):
         log.info("incident.io not configured; skipped alert %r", title)
         return
+    body = {"title": title, "status": "firing", "description": description, "deduplication_key": dedup_key, "metadata": metadata}
+    if public := os.environ.get("PUBLIC_URL", "").rstrip("/"):
+        body["source_url"] = f"{public}/stage?drill={drill_id}"
     try:
         httpx.post(
             url,
-            headers={"Authorization": f"Bearer {token}"},
-            json={
-                "title": title,
-                "description": description,
-                "deduplication_key": dedup_key,
-                "status": "firing",
-                "metadata": metadata,
-            },
+            headers={"Authorization": f"Bearer {token}"} if token else {},
+            json=body,
             timeout=10,
         ).raise_for_status()
     except httpx.HTTPError as exc:
@@ -39,6 +38,7 @@ def fire_breach_incident(drill: dict) -> None:
         description=f"Pretext drill {drill['id']}: {drill['judge']} took the bait. Holo is exploring the blast radius.",
         dedup_key=f"pretext-breach-{drill['id']}",
         metadata={"drill": drill["id"], "persona": drill["persona"], "kind": "breach"},
+        drill_id=drill["id"],
     )
 
 
@@ -48,6 +48,7 @@ def raise_training_ticket(drill: dict, focus: list[str]) -> None:
         description="Train on: " + "; ".join(focus),
         dedup_key=f"pretext-training-{drill['id']}",
         metadata={"drill": drill["id"], "persona": drill["persona"], "kind": "training", "focus": focus},
+        drill_id=drill["id"],
     )
 
 
