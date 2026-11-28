@@ -116,7 +116,7 @@ def _holo_role(
 
 @app.get("/", response_class=HTMLResponse)
 def index(request: Request):
-    return _render(request, "index.html", personas=PERSONAS)
+    return _render(request, "index.html", personas=PERSONAS, roles=HOLO_ROLES)
 
 
 @app.get("/profiles/{slug}", response_class=HTMLResponse)
