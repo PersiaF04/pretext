@@ -24,7 +24,7 @@ nav.acts button { font: 500 13px "IBM Plex Mono", monospace; color: var(--ink2);
 nav.acts button[aria-pressed="true"] { background: var(--ink); color: var(--ground); border-color: var(--ink); }
 nav.acts button:focus-visible, select:focus-visible, a:focus-visible { outline: 2px solid var(--safe); outline-offset: 2px; }
 select { font: 13px "IBM Plex Mono", monospace; background: var(--surface); color: var(--ink); border: 1px solid var(--rule); border-radius: 8px; padding: 8px 12px; }
-.roles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1px; background: var(--rule); border-bottom: 1px solid var(--rule); }
+.roles { display: grid; grid-template-columns: repeat(5, 1fr); gap: 1px; background: var(--rule); border-bottom: 1px solid var(--rule); }
 .role { background: var(--ground); padding: 12px 40px; display: flex; gap: 12px; align-items: baseline; font-size: 13px; color: var(--ink2); }
 .role:not(:first-child) { padding-left: 20px; }
 .role b { color: var(--ink); font-weight: 600; }
@@ -93,6 +93,18 @@ td.hook { color: var(--ink2); max-width: 40ch; }
 @media (max-width: 600px) { header, main { padding: 16px; } .roles { grid-template-columns: 1fr; } .role, .role:not(:first-child) { padding: 12px 16px; } .clock { font-size: 4.5rem; } }
 @media (max-width: 900px) { .board, .split, .top3 { grid-template-columns: 1fr; } .art, .crumb { grid-column: 1; } svg.threads { display: none; } .roles { grid-template-columns: 1fr 1fr; } header { grid-template-columns: 1fr; } }
 @media (max-width: 600px) { .roles { grid-template-columns: 1fr; } .role .live { margin-left: 0; } }
+/* Holo's live screen: what it sees, where it clicks, what it is thinking. */
+#eye { position: fixed; right: 24px; bottom: 24px; width: min(520px, 42vw); background: var(--surface); border: 1px solid var(--rule); box-shadow: 0 18px 48px oklch(10% .02 245 / .55); z-index: 5; }
+#eye[hidden] { display: none; }
+#eye header { display: flex; gap: 10px; align-items: center; padding: 10px 14px; border-bottom: 1px solid var(--rule); font: 13px "IBM Plex Mono", monospace; color: var(--ink2); }
+#eye header b { color: var(--ink); font-weight: 500; }
+#eye header .rec { width: 9px; height: 9px; border-radius: 50%; background: var(--hit); animation: pulse 1s infinite alternate; }
+#eye .frame { position: relative; aspect-ratio: 1280 / 800; background: oklch(18% .02 245); overflow: hidden; }
+#eye img { width: 100%; height: 100%; object-fit: cover; object-position: top; display: block; }
+#eye .click { position: absolute; width: 26px; height: 26px; margin: -13px 0 0 -13px; border: 3px solid var(--hit); border-radius: 50%; box-shadow: 0 0 0 6px oklch(64% .23 15 / .25); transition: left .35s var(--ease-out), top .35s var(--ease-out); }
+#eye .click[hidden] { display: none; }
+#eye .act { margin: 0; padding: 10px 14px 0; font: 600 14px Sora, sans-serif; color: var(--ink); }
+#eye .why { margin: 0; padding: 4px 14px 12px; font-size: 13px; color: var(--ink2); font-style: italic; }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
 </style>
 </head>
@@ -160,6 +172,11 @@ td.hook { color: var(--ink2); max-width: 40ch; }
     <div class="next" id="next" hidden></div>
   </section>
 </main>
+<aside id="eye" hidden aria-live="polite" aria-label="Holo's screen, live">
+  <header><span class="rec"></span><b id="eyeRole">Holo</b><span id="eyeTitle"></span></header>
+  <div class="frame"><img id="eyeImg" alt="Holo's browser, live"><span class="click" id="eyeClick" hidden></span></div>
+  <p class="act" id="eyeAct"></p><p class="why" id="eyeWhy"></p>
+</aside>
 <script>
 const PERSONAS = {{ personas | tojson }};
 const WEAK = {{ weaknesses | tojson }};
@@ -185,6 +202,26 @@ function autoAct(d) {
   if (d.status === "caught") return "2";
   if (d.status === "passed") return "3";
   return "1";
+}
+
+const ROLE_NAME = { recon: "Recon", campaign: "Campaign", share: "Screen-share", blast: "Attacker", coach: "Coach" };
+let eyeSrc = null, eyeHidden = false;
+document.addEventListener("keydown", (e) => { if (e.key.toLowerCase() === "h") { eyeHidden = !eyeHidden; renderEye(window.__d); } });
+function renderEye(d) {
+  const roles = (d && d.holo) || {};
+  const live = Object.entries(roles).filter(([, r]) => r.step && r.step.src);
+  const pick = live.find(([, r]) => r.status === "running") || (d && !d.coach ? live[live.length - 1] : null);
+  const eye = $("eye");
+  if (!pick || eyeHidden) { eye.hidden = true; return; }
+  const [role, r] = pick, st = r.step;
+  eye.hidden = false;
+  $("eyeRole").textContent = `Holo · ${ROLE_NAME[role] || role}${r.status === "running" ? " · live" : ""}`;
+  $("eyeTitle").textContent = st.title || "";
+  if (st.src !== eyeSrc) { eyeSrc = st.src; $("eyeImg").src = `/api/drills/${d.id}/screen?role=${role}&f=${encodeURIComponent(st.src.slice(-24))}`; }
+  const c = $("eyeClick");
+  if (typeof st.x === "number" && typeof st.y === "number") { c.hidden = false; c.style.left = (st.x * 100) + "%"; c.style.top = (st.y * 100) + "%"; } else c.hidden = true;
+  $("eyeAct").textContent = st.action ? st.action.charAt(0).toUpperCase() + st.action.slice(1) : "";
+  $("eyeWhy").textContent = st.thought ? `“${st.thought}”` : "";
 }
 
 function renderRoles(d) {
@@ -298,7 +335,7 @@ async function tick() {
   if (!drillId && all.length) drillId = all[all.length - 1].id;
   pick.innerHTML = all.slice().reverse().map((d) => `<option value="${d.id}" ${d.id === drillId ? "selected" : ""}>${esc(d.judge)} · ${d.id}</option>`).join("") || "<option>No drills yet</option>";
   const d = all.find((x) => x.id === drillId);
-  renderRoles(d);
+  renderRoles(d); window.__d = d; renderEye(d);
   if (d) {
     const sig = JSON.stringify([d.events.length, d.status, !!d.recon, !!d.coach, d.holo]);
     if (sig !== last) { last = sig; renderAct1(d); renderAct2(d); renderAct3(d); }
