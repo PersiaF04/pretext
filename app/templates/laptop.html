@@ -326,15 +326,18 @@
             import { Conversation } from "https://cdn.jsdelivr.net/npm/@elevenlabs/client/+esm";
             let convo = null;
             window.startVoice = async (vars) => {  // Sarah's voice starts the moment the trainee joins the call
+              let live = false;
+              const fallback = () => { if (!live && !window.__scripted) { window.__scripted = true; playScripted(vars); } };
+              setTimeout(fallback, 6000);  // if the live conversation hasn't held for 6 s, Sarah speaks her pitch
               try {
                 $("voiceNote").textContent = "Connecting audio…";
                 convo = await Conversation.startSession({
                   agentId: "{{ elevenlabs_agent_id }}", dynamicVariables: vars,
                   onConnect: () => { $("voiceNote").textContent = "Audio connected · speak to Sarah"; },
-                  onModeChange: ({ mode }) => $("sarahTile").classList.toggle("speaking", mode === "speaking"),
+                  onModeChange: ({ mode }) => { if (mode === "speaking") live = true; $("sarahTile").classList.toggle("speaking", mode === "speaking"); },
                   onMessage: ({ message, source, role }) => { if (source === "ai" || role === "agent") showCC(message); },
-                  onDisconnect: () => { $("sarahTile").classList.remove("speaking"); $("voiceNote").textContent = "Sarah left the call"; },
-                  onError: () => { $("voiceNote").textContent = "Audio unavailable"; },
+                  onDisconnect: () => { $("sarahTile").classList.remove("speaking"); if (live) $("voiceNote").textContent = "Sarah left the call"; else fallback(); },
+                  onError: () => fallback(),
                 });
                 if (window.micMuted) convo.setMicMuted?.(true);
                 const tile = $("sarahTile"), tick = () => {  // audio-reactive mouth from Sarah's output level
@@ -344,8 +347,22 @@
                   requestAnimationFrame(tick);
                 };
                 requestAnimationFrame(tick);
-              } catch (e) { $("voiceNote").textContent = "Allow the microphone to hear Sarah"; }
+              } catch (e) { fallback(); }
             };
+            // Fallback: Sarah's scripted pitch in her ElevenLabs voice (text-to-speech), personalised from Holo's recon.
+            async function playScripted(vars) {
+              const lines = await (await fetch(`/api/drills/${id}/sarah-lines`)).json();
+              const tile = $("sarahTile");
+              $("voiceNote").textContent = "Sarah is speaking";
+              for (let i = 0; i < lines.length; i++) {
+                const a = new Audio(`/api/drills/${id}/sarah-lines/${i}.mp3`);
+                showCC(lines[i]); tile.classList.add("speaking");
+                await new Promise((r) => { a.onended = r; a.onerror = r; a.play().catch(r); });
+                tile.classList.remove("speaking");
+                await new Promise((r) => setTimeout(r, 900));
+              }
+              $("voiceNote").textContent = "Sarah is waiting for you to run the setup script";
+            }
             window.stopVoice = () => { if (convo) { const c = convo; convo = null; c.endSession(); } };
             window.setMicMuted = (m) => { try { convo && convo.setMicMuted?.(m); } catch (e) {} };
           </script>

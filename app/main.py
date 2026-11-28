@@ -508,6 +508,43 @@ def tollbridge_control(request: Request, key: str, on: str = Form("1")):
 # --- Stage view: three acts and the leaderboard -----------------------------------------------------
 
 
+def _sarah_lines(drill: dict) -> list[str]:
+    r = drill.get("recon") or {}
+    first = r.get("first_name") or PERSONAS[drill["persona"]]["name"].split()[0]
+    return [
+        f"Hi {first}, it's Sarah from Halden Labs. Thanks so much for jumping on. Did you get my email?",
+        r.get("hook") or "I came across your recent work and was genuinely impressed.",
+        "I'm leading hiring for a Principal role, and honestly the panel meets tomorrow, so I need the take-home done today.",
+        "Let me share my screen. It's a tiny repo. You just run the setup script and you're good to go.",
+        "If you can run it now while we're on the call, I'll tell the panel you're in.",
+    ]
+
+
+@app.get("/api/drills/{drill_id}/sarah-lines")
+def sarah_lines(drill_id: str):
+    return _sarah_lines(_drill_or_404(drill_id))
+
+
+_tts: dict[str, bytes] = {}
+
+
+@app.get("/api/drills/{drill_id}/sarah-lines/{n}.mp3")
+def sarah_line_audio(drill_id: str, n: int):
+    """Sarah's line in her ElevenLabs voice, when the live conversation is unavailable."""
+    lines = _sarah_lines(_drill_or_404(drill_id))
+    key, voice = os.environ.get("ELEVENLABS_API_KEY"), os.environ.get("ELEVENLABS_VOICE_ID", "Xb7hH8MSUJpSbSDYk0k2")
+    if not key or not 0 <= n < len(lines):
+        raise HTTPException(404)
+    text = lines[n]
+    if text not in _tts:
+        r = httpx.post(f"https://api.elevenlabs.io/v1/text-to-speech/{voice}?output_format=mp3_44100_64",
+                       headers={"xi-api-key": key}, json={"text": text, "model_id": "eleven_flash_v2_5"}, timeout=20)
+        if r.status_code != 200:
+            raise HTTPException(502, "Voice unavailable")
+        _tts[text] = r.content
+    return Response(_tts[text], media_type="audio/mpeg")
+
+
 @app.get("/split/{drill_id}", response_class=HTMLResponse)
 def split(request: Request, drill_id: str):
     drill = _drill_or_404(drill_id)
