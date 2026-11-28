@@ -11,6 +11,7 @@ from dotenv import load_dotenv
 from fastapi import FastAPI, Form, HTTPException, Request
 from fastapi.responses import HTMLResponse, JSONResponse, PlainTextResponse, RedirectResponse
 from fastapi.templating import Jinja2Templates
+import segno
 
 from agents import holo
 from app import integrations, state
@@ -347,6 +348,14 @@ def scorecard(drill: str | None = None):
 def memory(persona: str):
     nxt = integrations.recall(persona)
     return {"next": nxt[-1] if nxt else None}
+
+
+@app.get("/qr", response_class=HTMLResponse)
+def qr(request: Request):
+    """A big scan-to-join QR for the projector: dark modules on a light tile, which every phone camera reads."""
+    url = f"{public_url()}/join"
+    svg = segno.make(url, error="m").svg_inline(scale=12, omitsize=True, dark="#151c26", light="#f2f5f9")
+    return _render(request, "qr.html", url=url, svg=svg)
 
 
 @app.get("/healthz")
