@@ -282,7 +282,7 @@ async function renderBoard(all) {
   $("lb").innerHTML = all.length ? all.slice().reverse().map((d) => {
     const doors = d.events.filter((e) => e.kind.startsWith("blast:")).length;
     const out = d.status === "caught" ? `<span style="color:var(--hit)">Breached</span>` : d.status === "passed" ? `<span class="held">Held</span>` : "In progress";
-    return `<tr><td>${esc(d.judge)}</td><td>${esc(PERSONAS[d.persona].name)}</td><td class="hook">${esc(d.recon ? d.recon.hook : "…")}</td><td>${out}</td><td class="mono">${doors}</td></tr>`;
+    return `<tr><td>${esc(d.judge)}${(d.level || 1) > 1 ? ` <span class="mono">L${d.level}</span>` : ""}</td><td>${esc(PERSONAS[d.persona].name)}</td><td class="hook">${esc(d.recon ? d.recon.hook : "…")}</td><td>${out}</td><td class="mono">${doors}</td></tr>`;
   }).join("") : `<tr><td colspan="5" class="empty">No drills yet. Scan the QR code to start.</td></tr>`;
   const cur = all.find((d) => d.id === drillId);
   if (cur) {

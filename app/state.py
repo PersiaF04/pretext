@@ -22,11 +22,12 @@ def _save() -> None:
     STATE_FILE.write_text(json.dumps(_drills, indent=2), encoding="utf-8")
 
 
-def create_drill(judge: str, persona: str, profile_url: str | None = None) -> dict:
+def create_drill(judge: str, persona: str, profile_url: str | None = None, level: int = 1) -> dict:
     drill = {
         "id": uuid.uuid4().hex[:8],
         "judge": judge or "Anonymous judge",
         "persona": persona,
+        "level": level,  # 2 = the harder drill after a trainee held
         "profile_url": profile_url or None,
         "created": time.time(),
         "status": "active",  # active | caught | passed

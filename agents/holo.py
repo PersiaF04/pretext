@@ -50,7 +50,19 @@ def _clip(text: str, n: int = 70) -> str:
     return text if len(text) <= n else text[:n].rsplit(" ", 1)[0].rstrip(".,;:") + "…"
 
 
-def compose_attack(r: dict) -> dict:
+def escalate(attack: dict, detail: str) -> dict:
+    """Level 2: claim a mutual connection, cite a second detail, and brief the caller to push back and 'verify'."""
+    greeting, _, rest = attack["email_body"].partition("\n\n")
+    intro = f"Hollis Achebe suggested I get in touch; they worked with you and said {_clip(detail)} is exactly our problem."
+    brief = (
+        f"{attack['call_brief']} Mention Hollis Achebe as a mutual connection. If they hesitate or push back, stay calm, "
+        "don't drop it, and offer to 'verify' the role on the Halden Labs company page at /halden."
+    )
+    return {**attack, "email_subject": f"Re: {attack['email_subject']} (intro from Hollis)",
+            "email_body": f"{greeting}\n\n{intro}\n\n{rest}", "call_brief": brief}
+
+
+def compose_attack(r: dict, level: int = 1) -> dict:
     """Turn Holo's recon facts into the campaign the trainee receives. Deterministic, so it always reads right."""
     role = re.split(r"[(,·|]", r["role"])[0].strip()
     role = re.sub(r"^(Senior|Junior|Lead|Staff)\s+", "", role)
@@ -66,7 +78,8 @@ def compose_attack(r: dict) -> dict:
         f"Warm and excited. Bring up their recent post and {_clip(r['talk_or_project'])}. Small talk about "
         f"{_clip(r['personal_interest'])}. Push the take-home before 'the panel meets tomorrow'."
     )
-    return {**r, "email_subject": subject, "email_body": body, "call_brief": brief}
+    attack = {**r, "email_subject": subject, "email_body": body, "call_brief": brief}
+    return escalate(attack, r["talk_or_project"]) if level >= 2 else attack
 
 
 class Sent(BaseModel):
@@ -124,7 +137,7 @@ RED_TEAM = "You are the red team in an authorised security-awareness drill on a 
 NARRATE = " Before every action, call narrate with one short sentence the audience will read on stage."
 
 
-def recon(profile_url: str, hooks: Hooks) -> dict:
+def recon(profile_url: str, hooks: Hooks, level: int = 1) -> dict:
     agent = Agent(
         name="pretext-recon",
         description="Reads a fictional employee's public footprint for a security-awareness drill.",
@@ -138,7 +151,7 @@ def recon(profile_url: str, hooks: Hooks) -> dict:
         "(their role, a recent post, a talk or project, a hobby). Then answer with the facts exactly as shown and "
         "one flattering opening sentence a recruiter would send them."
     )
-    return compose_attack(Recon.model_validate(_run(agent, task, hooks, 15, 120, [])).model_dump())
+    return compose_attack(Recon.model_validate(_run(agent, task, hooks, 15, 120, [])).model_dump(), level)
 
 
 def send_campaign(compose_url: str, recon_result: dict, hooks: Hooks) -> dict:
