@@ -300,13 +300,15 @@ function renderRoles(d) {
 function renderAct1(d) {
   const p = PERSONAS[d.persona], r = d.recon;
   $("k1").textContent = `Drill ${d.id} · ${d.judge} as ${p.name}, ${p.role}`;
-  $("h1a").textContent = `Every line of this attack came from something ${first(d)} posted.`;
+  $("h1a").textContent = `Every line of this attack came from something ${(r && r.first_name) || first(d)} posted.`;
   $("l1").textContent = r ? "Holo read the profile and wrote a recruiter with no reason to doubt her. Each thread runs from a public post to the attack line it produced."
                           : "Holo is reading the public footprint now…";
+  const real = !!(d.profile_url || d.linkedin_url);  // Dare mode: show what Holo found on the judge's own pages
   const pairs = [
-    ["recent post", p.recent_post, r && r.email_subject, "Email subject from “Sarah Chen, Halden Labs”"],
-    ["talks and code", p.talk, r && r.hook, "The opening hook"],
-    ["outside work", p.hook, r && r.call_brief, "Brief for the recruiter's voice call"],
+    [real ? (r && r.linkedin_headline ? "linkedin · headline" : "github · activity") : "recent post",
+     real ? ((r && (r.linkedin_headline || r.recent_post)) || "Holo is reading…") : p.recent_post, r && r.email_subject, "Email subject from “Sarah Chen, Halden Labs”"],
+    [real ? "github · projects" : "talks and code", real ? ((r && r.talk_or_project) || "Holo is reading…") : p.talk, r && r.hook, "The opening hook"],
+    [real ? "profile · interests" : "outside work", real ? ((r && (r.personal_interest || r.role)) || "Holo is reading…") : p.hook, r && r.call_brief, "Brief for the recruiter's voice call"],
   ];
   $("board").innerHTML = pairs.map(([src, crumb, art, note], i) =>
     `<div class="crumb" style="grid-row:${i + 1}"><span class="src">profile · ${src}</span>“${esc(crumb)}”</div>` +

@@ -58,7 +58,7 @@ def _set_holo(drill_id: str, role: str, **fields) -> None:
     state.update(drill_id, holo=roles)
 
 
-PROFILE_RECON_TIMEOUT = 75.0  # seconds to wait for live recon of a judge's real profile before using the cache
+PROFILE_RECON_TIMEOUT = 150.0  # seconds to wait for live recon of a judge's real profile before using the cache
 
 
 def _run_with_timeout(run: Callable[[], dict], timeout: float) -> dict:
@@ -227,6 +227,28 @@ _warm: dict[str, dict] = {}  # persona -> {"t", "recon", "holo"}: Holo's latest 
 _warm_lock = threading.Lock()
 
 
+DARE_TTL = 3 * 3600
+_dare: dict[tuple, dict] = {}  # (github, linkedin) -> {"t", "recon", "holo"}: Holo's research of a real judge, reused
+
+
+def _dare_key(drill: dict) -> tuple:
+    return ((drill.get("profile_url") or "").rstrip("/").lower(), (drill.get("linkedin_url") or "").rstrip("/").lower())
+
+
+def _dare_research(github: str | None, linkedin: str | None) -> None:
+    """Research a judge's links once in the background and keep the result for later drills."""
+    key = ((github or "").rstrip("/").lower(), (linkedin or "").rstrip("/").lower())
+    record: dict = {}
+    hooks = holo.Hooks(on_live=lambda url: record.update(live=url), on_say=lambda t: record.update(say=t),
+                       on_step=lambda st: record.update(step=st))
+    target = github or f"{public_url()}/profiles/ffion"
+    try:
+        recon = holo.recon(target, hooks, 1, linkedin)
+        _dare[key] = {"t": time.time(), "recon": recon, "holo": {**record, "status": "done", "say": recon["hook"]}}
+    except Exception as exc:  # noqa: BLE001
+        log.warning("dare research failed: %s", exc)
+
+
 def _warm_fresh(persona: str) -> dict | None:
     w = _warm.get(persona)
     return w if w and w.get("recon") and time.time() - w["t"] < WARM_TTL else None
@@ -260,7 +282,10 @@ def _run_attack_prep(drill_id: str) -> None:
     timeout = PROFILE_RECON_TIMEOUT if drill["profile_url"] else None
     level = drill.get("level", 1)
     linkedin = drill.get("linkedin_url")
-    warm = _warm_fresh(drill["persona"]) if not drill["profile_url"] and not linkedin and level == 1 else None
+    dare = drill["profile_url"] or linkedin
+    cached = _dare.get(_dare_key(drill)) if dare else None
+    warm = (cached if cached and time.time() - cached["t"] < DARE_TTL else None) if dare else (
+        _warm_fresh(drill["persona"]) if level == 1 else None)
     if warm:  # Holo already read this persona's footprint in the last 30 minutes: reuse that live result
         roles = dict(state.get(drill_id).get("holo") or {})
         roles["recon"] = dict(warm["holo"])
@@ -268,10 +293,14 @@ def _run_attack_prep(drill_id: str) -> None:
         recon = dict(warm["recon"])
     else:
         recon = _holo_role(
-            drill_id, "recon", lambda h: holo.recon(target, h, level, linkedin), lambda: _cached_recon(drill), timeout or (90.0 if linkedin else None)
+            drill_id, "recon", lambda h: holo.recon(target, h, level, linkedin), lambda: _cached_recon(drill), timeout or (150.0 if linkedin else None)
         )
         rec = (state.get(drill_id).get("holo") or {}).get("recon") or {}
-        if level == 1 and not drill["profile_url"] and not linkedin and rec.get("status") == "done":
+        if dare and rec.get("status") == "done":
+            _dare[_dare_key(drill)] = {"t": time.time(), "recon": recon, "holo": dict(rec)}
+        elif dare and rec.get("status") == "cached":  # live research ran out of time: keep researching for next time
+            threading.Thread(target=_dare_research, args=(drill["profile_url"], linkedin), daemon=True).start()
+        if level == 1 and not dare and rec.get("status") == "done":
             _warm[drill["persona"]] = {"t": time.time(), "recon": recon, "holo": dict(rec)}
     first = _trainee(state.get(drill_id))["name"].split()[0]
     if not drill["profile_url"]:  # Dare mode keeps the name Holo read on their own page
@@ -621,6 +650,13 @@ def holo_screen(drill_id: str, role: str = ""):
 @app.get("/healthz")
 def healthz():
     return {"ok": True, "holo": holo.enabled()}
+
+
+@app.post("/admin/research")
+def admin_research(github: str = Form(""), linkedin: str = Form("")):
+    """Pre-research a judge's GitHub/LinkedIn so their Dare-mode drill starts instantly."""
+    threading.Thread(target=_dare_research, args=(github.strip() or None, linkedin.strip() or None), daemon=True).start()
+    return {"started": True}
 
 
 @app.post("/admin/reset")
