@@ -1,3 +1,4 @@
+<p align="center"><img src="app/static/logo.png" alt="Pretext" width="420"></p>
 <h1 align="center">Pretext</h1>
 
 <p align="center">
@@ -58,10 +59,10 @@ uv run pytest -q
 | --- | --- |
 | `PUBLIC_URL` | The tunnel URL, so Holo's cloud browser can reach the app |
 | `HAI_API_KEY` | Live Holo recon and blast radius ([get a key](https://platform.hcompany.ai/settings/api-keys)) |
-| `ELEVENLABS_AGENT_ID` | The recruiter call pop-up |
-| `INCIDENT_IO_ALERT_URL`, `INCIDENT_IO_TOKEN` | Breach incidents and training tickets |
+| `ELEVENLABS_API_KEY`, `ELEVENLABS_AGENT_ID` | Sarah's voice on the call (`uv run python scripts/create_voice_agent.py` creates the agent and fills the id) |
+| `INCIDENT_IO_ALERT_URL`, `INCIDENT_IO_TOKEN` | Breach alerts and training tickets |
 | `ZENDESK_SUBDOMAIN`, `ZENDESK_EMAIL`, `ZENDESK_API_TOKEN` | One Zendesk ticket per drill |
-| `LLM_API_KEY` | Cognee memory |
+| `COGNEE_SERVICE_URL`, `COGNEE_API_KEY`, `COGNEE_TENANT_ID` | Cognee Cloud memory: stores each drill, suggests the next attack |
 
 ### Set up Incident.io in 3 minutes
 
@@ -70,6 +71,17 @@ uv run pytest -q
 3. Optional: add an alert route ([auto-create incidents](https://docs.incident.io/incidents/auto-create)) that creates an incident when the alert's `metadata.kind` is `breach`, and a lower-urgency one (or a follow-up only) for `training`.
 
 Each drill sends `title`, `status: firing`, `description`, `deduplication_key` (`pretext-breach-<id>` / `pretext-training-<id>`), `metadata` and a `source_url` back to `/stage?drill=<id>`, as in the [HTTP alert event API](https://docs.incident.io/api-reference/alert-events-v2/create).
+
+### Set up Cognee Cloud in 2 minutes
+
+1. In [platform.cognee.ai](https://platform.cognee.ai), open **API Keys** and create a key.
+2. From the **Connection** panel copy the **API base URL** (`https://tenant-<id>.<cloud>.cognee.ai`) and the tenant id.
+3. Fill `COGNEE_SERVICE_URL`, `COGNEE_API_KEY` and `COGNEE_TENANT_ID`. Each drill is sent to the `pretext-attacks` dataset (`POST /api/v1/remember`), and the stage asks Cognee's graph which attack to try next (`POST /api/v1/search`). Without them, memory stays in a local file.
+
+### Dare mode: GitHub and LinkedIn
+
+- Holo reads the judge's GitHub live. LinkedIn sends cloud browsers to its sign-in wall, so Holo reads the profile's public search result instead, or a **saved copy** the profile owner provides: put `data/saved/linkedin-<slug>.json` (git-ignored, never published) and Holo reads it at `/saved/linkedin/<slug>`.
+- Researching someone takes 1–2 minutes. To make a judge's drill instant, pre-research their links before the demo: `curl -X POST <app>/admin/research -d "github=<url>&linkedin=<url>"`; the result is reused for 3 hours.
 
 ### Set up Zendesk in 3 minutes
 
