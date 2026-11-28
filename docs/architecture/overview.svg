@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 560" font-family="'Segoe Print','Comic Sans MS',cursive" font-size="15">
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#333"/></marker>
+  </defs>
+  <rect width="1000" height="560" fill="#fff"/>
+  <g stroke="#333" stroke-width="2" fill="none">
+    <rect x="40" y="30" width="170" height="60" rx="10" fill="#fff3bf"/>
+    <rect x="790" y="30" width="170" height="60" rx="10" fill="#fff3bf"/>
+    <rect x="30" y="130" width="940" height="230" rx="16" stroke-dasharray="8 6"/>
+    <rect x="60" y="170" width="160" height="70" rx="10" fill="#d0ebff"/>
+    <rect x="245" y="170" width="160" height="70" rx="10" fill="#d0ebff"/>
+    <rect x="430" y="170" width="160" height="70" rx="10" fill="#ffc9c9"/>
+    <rect x="615" y="170" width="160" height="70" rx="10" fill="#ffc9c9"/>
+    <rect x="800" y="170" width="150" height="70" rx="10" fill="#d3f9d8"/>
+    <rect x="430" y="280" width="345" height="55" rx="10" fill="#f1f3f5"/>
+    <rect x="60" y="430" width="190" height="70" rx="10" fill="#e5dbff"/>
+    <rect x="290" y="430" width="190" height="70" rx="10" fill="#e5dbff"/>
+    <rect x="520" y="430" width="190" height="70" rx="10" fill="#e5dbff"/>
+    <rect x="750" y="430" width="190" height="70" rx="10" fill="#e5dbff"/>
+  </g>
+  <g fill="#222" text-anchor="middle">
+    <text x="125" y="66">Judge / trainee</text>
+    <text x="875" y="66">Training team</text>
+    <text x="500" y="152" fill="#666">Pretext (one FastAPI app, behind a tunnel)</text>
+    <text x="140" y="200">Simulated world</text><text x="140" y="222" font-size="12" fill="#555">fake profiles, Apex Labs</text>
+    <text x="325" y="200">Trainee laptop</text><text x="325" y="222" font-size="12" fill="#555">email, DM, call, bait</text>
+    <text x="510" y="200">Canary bait</text><text x="510" y="222" font-size="12" fill="#555">harmless setup.sh</text>
+    <text x="695" y="200">Northwind admin</text><text x="695" y="222" font-size="12" fill="#555">4 planted weaknesses</text>
+    <text x="875" y="200">Scorecard</text><text x="875" y="222" font-size="12" fill="#555">leaderboard</text>
+    <text x="602" y="313">Drill state (attack path, outcome)</text>
+    <text x="155" y="460">Holo (H Agents API)</text><text x="155" y="482" font-size="12" fill="#555">recon + attacker's hands</text>
+    <text x="385" y="460">ElevenLabs</text><text x="385" y="482" font-size="12" fill="#555">recruiter's voice</text>
+    <text x="615" y="460">Incident.io</text><text x="615" y="482" font-size="12" fill="#555">breach + training ticket</text>
+    <text x="845" y="460">Cognee</text><text x="845" y="482" font-size="12" fill="#555">remembers what worked</text>
+  </g>
+  <g stroke="#333" stroke-width="1.8" fill="none" marker-end="url(#a)">
+    <path d="M150,90 C200,120 280,130 310,168"/>
+    <path d="M140,430 C120,330 120,280 135,242"/>
+    <path d="M190,430 C380,380 600,330 680,242"/>
+    <path d="M385,430 L340,242"/>
+    <path d="M405,205 L428,205"/>
+    <path d="M545,242 C560,330 600,400 610,428"/>
+    <path d="M695,242 L660,278"/>
+    <path d="M775,307 C840,300 870,270 875,242"/>
+    <path d="M700,430 C720,300 800,150 860,92"/>
+    <path d="M790,335 C820,380 840,400 845,428"/>
+  </g>
+  <g font-size="12" fill="#1c5fbf" text-anchor="middle">
+    <text x="250" y="118">plays a persona</text>
+    <text x="95" y="345">reads profiles</text>
+    <text x="440" y="372">explores with stolen access</text>
+    <text x="330" y="340">calls</text>
+    <text x="417" y="195">runs</text>
+    <text x="618" y="395">fires</text>
+    <text x="760" y="120">tickets</text>
+  </g>
+</svg>

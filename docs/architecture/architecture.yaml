@@ -1,0 +1,62 @@
+# Pretext architecture model. Update in the same PR as any new box or arrow.
+people:
+  - id: trainee
+    name: Trainee / judge
+    description: Plays a fictional Northwind employee and gets drilled.
+  - id: training_team
+    name: Training team
+    description: Receives training tickets and reads the scorecard.
+systems:
+  - id: pretext
+    name: Pretext
+    description: One FastAPI app serving the simulated world, the trainee laptop and the scorecard.
+  - id: h_agents
+    name: H Agents API (Holo)
+    external: true
+    description: Cloud browser agent for recon and the blast-radius run.
+  - id: elevenlabs
+    name: ElevenLabs
+    external: true
+    description: Conversational AI recruiter voice, embedded in the laptop page.
+  - id: incidentio
+    name: Incident.io
+    external: true
+    description: Breach incidents and training tickets via an HTTP alert source.
+  - id: cognee
+    name: Cognee
+    external: true
+    description: Memory of which attacks worked on whom, to mutate the next drill.
+containers:
+  - id: world
+    system: pretext
+    name: Simulated world
+    routes: [/profiles/{slug}, /apex]
+  - id: laptop
+    system: pretext
+    name: Trainee laptop
+    routes: [/join, /laptop/{id}, /api/drills/{id}, /api/drills/{id}/report]
+  - id: canary
+    system: pretext
+    name: Canary bait
+    routes: [/canary/setup.sh, /canary/hit/{id}]
+  - id: northwind
+    system: pretext
+    name: Northwind admin (fictional exchange)
+    routes: [/northwind, /northwind/{page}, /northwind/action/{key}]
+  - id: scorecard
+    system: pretext
+    name: Scorecard and leaderboard
+    routes: [/scorecard]
+  - id: store
+    system: pretext
+    name: Drill state
+    technology: JSON files in data/
+flows:
+  - name: recon
+    steps: [laptop -> h_agents, h_agents -> world, h_agents -> laptop]
+  - name: campaign
+    steps: [laptop -> trainee, elevenlabs -> trainee]
+  - name: bite
+    steps: [trainee -> canary, canary -> incidentio, canary -> h_agents, h_agents -> northwind, northwind -> store]
+  - name: learn
+    steps: [store -> scorecard, pretext -> incidentio, incidentio -> training_team, pretext -> cognee]
