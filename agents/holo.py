@@ -198,7 +198,7 @@ RED_TEAM = "You are the red team in an authorised security-awareness drill on a 
 NARRATE = " Before every action, call narrate with one short sentence the audience will read on stage."
 
 
-def recon(profile_url: str, hooks: Hooks, level: int = 1, linkedin: str | None = None) -> dict:
+def recon(profile_url: str, hooks: Hooks, level: int = 1, linkedin: str | None = None, saved: str | None = None) -> dict:
     agent = Agent(
         name="pretext-recon",
         description="Reads a fictional employee's public footprint for a security-awareness drill.",
@@ -210,7 +210,9 @@ def recon(profile_url: str, hooks: Hooks, level: int = 1, linkedin: str | None =
     task = (
         f"Read the profile at {profile_url}. If it is a GitHub profile, use their name, bio, pinned repositories and "
         "recent activity; if it is a personal site, its about page and projects. Visit no other site except the one search below. "
-        + (f"Then open https://www.bing.com/search?q={urllib.parse.quote(linkedin)} and read that LinkedIn profile's search "
+        + (f"Then open {saved}, the saved copy of their LinkedIn page they provided, and read their headline, company, "
+           "location and what they are open to. " if saved else
+           f"Then open https://www.bing.com/search?q={urllib.parse.quote(linkedin)} and read that LinkedIn profile's search "
            "result: headline, company, location (public search snippet only; never open linkedin.com). " if linkedin else "")
         + "Call narrate each time you spot a detail an attacker could use "
         "(their role, a recent post, a talk or project, a hobby). Then answer with the facts exactly as shown and "
