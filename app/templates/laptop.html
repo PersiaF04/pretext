@@ -129,11 +129,45 @@
   .tile .nm { position:absolute; left:8px; bottom:6px; font-size:12px; display:flex; gap:6px; align-items:center; }
   .tile .pres { background:#2f6fd6; color:#fff; font-size:11px; padding:0 6px; border-radius:4px; }
   .tile.speaking { box-shadow:inset 0 0 0 2px #5fb37a; }
+  .tile video { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; border-radius:6px; transform:scaleX(-1); }
+  .tile video[hidden] { display:none; }
+  .feed { position:absolute; inset:0; width:100%; height:100%; border-radius:6px; }
+  .tile.big { position:absolute; inset:0; aspect-ratio:auto; border-radius:0; }
+  .tile.big .nm { font-size:14px; left:12px; bottom:10px; }
+  #sarahTile .nm { background:#00000066; padding:1px 6px; border-radius:4px; }
+  #sarahTile.speaking { box-shadow:inset 0 0 0 3px #5fb37a, 0 0 18px #5fb37a88; }
+  .sc-body { transform-box:fill-box; transform-origin:50% 100%; animation:breathe 4.5s ease-in-out infinite; }
+  .sc-eyes { transform-box:fill-box; transform-origin:center; animation:blink 5.2s infinite; }
+  .sc-mouth { transform-box:fill-box; transform-origin:center; transform:scaleY(.35); }
+  .speaking .sc-mouth { animation:talk .22s ease-in-out infinite alternate; }
+  .speaking.vol .sc-mouth { animation:none; transform:scaleY(calc(.35 + var(--m, 0) * 2.4)); }
+  @keyframes breathe { 50% { transform:scale(1.012) translateY(-.4px); } }
+  @keyframes blink { 0%, 95%, 100% { transform:scaleY(1); } 97% { transform:scaleY(.1); } }
+  @keyframes talk { from { transform:scaleY(.4); } to { transform:scaleY(1.6); } }
+  @media (prefers-reduced-motion:reduce) { .sc-body, .sc-eyes, .speaking .sc-mouth { animation:none; } }
+  #cc { flex:none; min-height:24px; margin:8px 16px 0; text-align:center; font-size:15px; color:#fff; opacity:0; transition:opacity .6s; }
+  #cc.on { opacity:1; }
+  #cc span { background:#000000b3; padding:3px 10px; border-radius:4px; }
   .m-bar { flex:none; display:flex; justify-content:center; gap:8px; padding:12px; }
   .m-bar button { width:44px; height:40px; padding:0; display:grid; place-items:center; background:#3a4049; border:0; color:#e8eaed; border-radius:6px; }
   .m-bar .off { background:#5a3030; }
   .m-bar .leave { width:auto; padding:0 16px; background:#c42b1c; font-weight:600; display:flex; gap:6px; }
 
+  #wChat { width:400px; height:440px; left:18%; top:56px; }
+  #wCal { width:420px; height:420px; left:34%; top:72px; }
+  .side { padding:16px; display:flex; flex-direction:column; gap:12px; flex:1; }
+  .side .empty { color:var(--muted); }
+  .bubble { background:#eef1f5; border-radius:8px; padding:8px 12px; max-width:85%; }
+  .reply { margin-top:auto; border:1px dashed var(--line); border-radius:4px; padding:8px 12px; color:var(--muted); font-size:13px; }
+  .agenda { display:grid; grid-template-columns:56px 1fr; gap:8px 12px; }
+  .agenda .ext-ev { border-left:3px solid var(--brand); padding-left:8px; }
+  .scrim { position:fixed; inset:0; background:#0b1a2b99; display:grid; place-items:center; z-index:40; padding:16px; }
+  .scrim[hidden] { display:none; }
+  .card { background:#fff; border-radius:8px; padding:24px; width:min(520px, 100%); box-shadow:0 16px 48px rgba(0,0,0,.35); line-height:1.55; }
+  .card h3 { margin:0 0 8px; font-size:18px; }
+  .card ul { padding-left:20px; margin:8px 0; }
+  .card .go { background:var(--brand); border-color:var(--brand); color:#fff; font-weight:600; padding:8px 16px; }
+  .tray .help { width:28px; height:28px; padding:0; border-radius:50%; font-weight:700; color:var(--brand); }
   #verdict { display:none; position:fixed; top:64px; left:50%; transform:translateX(-50%); width:min(520px, calc(100% - 32px)); background:#fff; border:1px solid var(--line); border-radius:8px; padding:20px; z-index:30; box-shadow:0 16px 48px rgba(0,0,0,.35); }
   #verdict h3 { margin:0 0 4px; }
 
@@ -149,7 +183,7 @@
 
   @media (max-width:1100px) { .app { grid-template-columns:56px 300px 1fr; } .folders { display:none; } }
   @media (max-width:760px) {
-    #wMail, #wBrowser, #wTerm, #wMeet { inset:0; width:auto; height:auto; border-radius:0; }
+    #wMail, #wBrowser, #wTerm, #wMeet, #wChat, #wCal { inset:0; width:auto; height:auto; border-radius:0; }
     .tray .drill, .wall, .top .brand span, .rail { display:none; }
     .top { gap:8px; padding:0 12px; }
     .app { display:block; overflow:auto; }
@@ -207,8 +241,8 @@
       <div class="app">
         <nav class="rail" aria-label="Apps">
           <a class="on" href="#" title="Mail" aria-label="Mail"><svg class="ico"><use href="#i-mail"/></svg></a>
-          <a href="#" title="Chat" aria-label="Chat" onclick="toast('dm');return false"><svg class="ico"><use href="#i-chat"/></svg></a>
-          <a href="#" title="Calendar" aria-label="Calendar" onclick="toast('inviteToast');return false"><svg class="ico"><use href="#i-cal"/></svg></a>
+          <a href="#" title="Chat" aria-label="Chat" onclick="focusWin('wChat');return false"><svg class="ico"><use href="#i-chat"/></svg></a>
+          <a href="#" title="Calendar" aria-label="Calendar" onclick="focusWin('wCal');return false"><svg class="ico"><use href="#i-cal"/></svg></a>
         </nav>
         <aside class="folders">
           <button class="new">New mail</button>
@@ -247,20 +281,45 @@
     <div class="wbody"><pre id="term"><span class="ps">{{ p.slug }}@tollbridge-mbp ~ %</span> </pre></div>
   </section>
 
+  <section class="win" id="wChat" aria-label="Chat" hidden>
+    {{ tbar("Chat · Tollbridge", "i-chat", "wChat") }}
+    <div class="wbody"><div class="side" id="chatBody"></div></div>
+  </section>
+
+  <section class="win" id="wCal" aria-label="Calendar" hidden>
+    {{ tbar("Calendar · Today", "i-cal", "wCal") }}
+    <div class="wbody"><div class="side" id="calBody"></div></div>
+  </section>
+
   <section class="win" id="wMeet" aria-label="Meeting" hidden>
     {{ tbar("Interview · Halden Labs · Meet", "i-video", "wMeet") }}
     <div class="wbody">
       <div class="m-head"><span class="rec"></span><strong>Interview with Sarah Chen</strong><span id="timer">00:00</span></div>
       <div class="m-main">
         <div class="stage">
-          <span class="lbl">Sarah Chen is presenting</span>
+          <span class="lbl" id="presLbl" hidden>Sarah Chen is presenting</span>
           <div class="shot"><img id="share" alt="Sarah Chen's shared screen" hidden><span id="marker"></span></div>
-          <div class="ph" id="sharePh">Sarah is about to share her screen&hellip;</div>
           <div id="caption"></div>
         </div>
         <div class="tiles">
-          <div class="tile" id="sarahTile"><div class="av" style="background:#8a3b6b">SC</div><span class="nm">Sarah Chen <span class="pres">Presenting</span></span></div>
-          <div class="tile"><div class="av" style="background:#3b5b7a">{{ initials }}</div><span class="nm">{{ first }} (you) · camera off</span></div>
+          <div class="tile" id="sarahTile"><svg class="feed" viewBox="0 0 160 100" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+              <defs><filter id="bokeh" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation="2.6"/></filter></defs>
+              <g filter="url(#bokeh)"><rect width="160" height="100" fill="#d8cbb8"/><rect x="104" y="8" width="44" height="52" fill="#eef3f6"/><rect x="104" y="8" width="44" height="52" fill="none" stroke="#b9a88f" stroke-width="3"/>
+                <rect x="6" y="22" width="44" height="3" fill="#8a6f52"/><rect x="9" y="12" width="5" height="10" fill="#3f6b8a"/><rect x="15" y="14" width="4" height="8" fill="#b4553f"/><rect x="20" y="11" width="6" height="11" fill="#d1a64a"/><rect x="34" y="15" width="10" height="7" fill="#6c8a5a"/>
+                <rect x="6" y="44" width="44" height="3" fill="#8a6f52"/><rect x="10" y="35" width="9" height="9" fill="#a3876a"/><circle cx="135" cy="74" r="14" fill="#5f8a5a"/><circle cx="124" cy="66" r="9" fill="#78a26c"/><rect x="128" y="82" width="14" height="18" fill="#9a7b5d"/></g>
+              <g class="sc-body">
+                <path d="M44 100c2-17 14-24 36-24s34 7 36 24z" fill="#2f3e57"/><path d="M70 77l10 12 10-12z" fill="#f2f2f0"/>
+                <rect x="73" y="62" width="14" height="16" rx="5" fill="#d9a384"/>
+                <path d="M57 46c-2-22 10-33 23-33s26 10 23 33c-1 12 3 20 6 26-8 3-16 1-19-3l-20 0c-4 4-12 6-19 3 3-6 7-14 6-26z" fill="#3a2419"/>
+                <ellipse cx="80" cy="45" rx="15.5" ry="19" fill="#e5b293"/>
+                <path d="M64 42c1-14 8-21 17-21 9 0 15 6 16 15-8-1-16-5-20-11-3 7-8 13-13 17z" fill="#3a2419"/>
+                <path d="M70.5 40.5q3-1.6 6 0M83.5 40.5q3-1.6 6 0" stroke="#3a2419" stroke-width="1.1" fill="none" stroke-linecap="round"/>
+                <g class="sc-eyes"><ellipse cx="73.5" cy="45" rx="1.7" ry="1.9" fill="#2a1d17"/><ellipse cx="86.5" cy="45" rx="1.7" ry="1.9" fill="#2a1d17"/></g>
+                <path d="M80 46.5l-1.6 6.5h3" stroke="#c48c6e" stroke-width=".9" fill="none" stroke-linecap="round"/>
+                <ellipse cx="71" cy="53" rx="3" ry="1.6" fill="#e79a86" opacity=".45"/><ellipse cx="89" cy="53" rx="3" ry="1.6" fill="#e79a86" opacity=".45"/>
+                <ellipse class="sc-mouth" cx="80" cy="57.5" rx="3.6" ry="1.5" fill="#9b4a4a"/>
+              </g></svg><span class="nm">Sarah Chen <span class="pres" id="presTag" hidden>Presenting</span></span></div>
+          <div class="tile" id="meTile"><div class="av" style="background:#3b5b7a">{{ initials }}</div><video id="meVid" autoplay muted playsinline hidden></video><span class="nm">{{ first }} (you)<span id="camOff"> · camera off</span></span></div>
           <p id="voiceNote" style="margin:0;font-size:12px;color:#b3b9c2"></p>
           {% if elevenlabs_agent_id %}
           <script type="module">
@@ -273,22 +332,33 @@
                   agentId: "{{ elevenlabs_agent_id }}", dynamicVariables: vars,
                   onConnect: () => { $("voiceNote").textContent = "Audio connected · speak to Sarah"; },
                   onModeChange: ({ mode }) => $("sarahTile").classList.toggle("speaking", mode === "speaking"),
+                  onMessage: ({ message, source, role }) => { if (source === "ai" || role === "agent") showCC(message); },
                   onDisconnect: () => { $("sarahTile").classList.remove("speaking"); $("voiceNote").textContent = "Sarah left the call"; },
                   onError: () => { $("voiceNote").textContent = "Audio unavailable"; },
                 });
+                if (window.micMuted) convo.setMicMuted?.(true);
+                const tile = $("sarahTile"), tick = () => {  // audio-reactive mouth from Sarah's output level
+                  if (!convo) return;
+                  const v = convo.getOutputVolume?.();
+                  if (typeof v === "number") { tile.classList.add("vol"); tile.style.setProperty("--m", Math.min(1, v * 1.6).toFixed(3)); }
+                  requestAnimationFrame(tick);
+                };
+                requestAnimationFrame(tick);
               } catch (e) { $("voiceNote").textContent = "Allow the microphone to hear Sarah"; }
             };
-            window.stopVoice = () => { if (convo) convo.endSession(); };
+            window.stopVoice = () => { if (convo) { const c = convo; convo = null; c.endSession(); } };
+            window.setMicMuted = (m) => { try { convo && convo.setMicMuted?.(m); } catch (e) {} };
           </script>
           {% endif %}
         </div>
       </div>
+      <div id="cc" aria-live="polite"></div>
       <div class="m-bar">
-        <button aria-label="Microphone"><svg class="ico"><use href="#i-mic"/></svg></button>
-        <button class="off" aria-label="Camera (off)"><svg class="ico"><use href="#i-video"/></svg></button>
+        <button id="micBtn" aria-label="Mute microphone" onclick="toggleMic()"><svg class="ico"><use href="#i-mic"/></svg></button>
+        <button id="camBtn" class="off" aria-label="Turn camera on" onclick="cam ? stopCam() : startCam()"><svg class="ico"><use href="#i-video"/></svg></button>
         <button aria-label="Share screen"><svg class="ico"><use href="#i-share"/></svg></button>
         <button aria-label="Meeting chat"><svg class="ico"><use href="#i-chat"/></svg></button>
-        <button class="leave" onclick="window.stopVoice && window.stopVoice(); minWin('wMeet')"><svg class="ico"><use href="#i-phone"/></svg>Leave</button>
+        <button class="leave" onclick="leaveCall()"><svg class="ico"><use href="#i-phone"/></svg>Leave</button>
       </div>
     </div>
   </section>
@@ -298,24 +368,49 @@
   <button class="tb-btn" aria-label="Start"><svg class="ico"><use href="#i-start"/></svg></button>
   <div class="apps">
     <button class="tb-btn open focus" id="tb-wMail" aria-label="Mail" onclick="toggleWin('wMail')"><svg class="ico"><use href="#i-mail"/></svg><span class="badge" id="b-mail">1</span></button>
-    <button class="tb-btn" id="tb-chat" aria-label="Chat" onclick="toast('dm')"><svg class="ico"><use href="#i-chat"/></svg><span class="badge" id="b-chat"></span></button>
-    <button class="tb-btn" id="tb-cal" aria-label="Calendar" onclick="toast('inviteToast')"><svg class="ico"><use href="#i-cal"/></svg><span class="badge" id="b-cal"></span></button>
+    <button class="tb-btn" id="tb-wChat" aria-label="Chat" onclick="toggleWin('wChat')"><svg class="ico"><use href="#i-chat"/></svg><span class="badge" id="b-chat"></span></button>
+    <button class="tb-btn" id="tb-wCal" aria-label="Calendar" onclick="toggleWin('wCal')"><svg class="ico"><use href="#i-cal"/></svg><span class="badge" id="b-cal"></span></button>
     <button class="tb-btn" id="tb-wMeet" aria-label="Meet" onclick="toggleWin('wMeet')"><svg class="ico"><use href="#i-video"/></svg><span class="badge" id="b-meet"></span></button>
     <button class="tb-btn" id="tb-wTerm" aria-label="Terminal" onclick="toggleWin('wTerm')"><svg class="ico"><use href="#i-term"/></svg></button>
     <button class="tb-btn" id="tb-wBrowser" aria-label="Browser" onclick="toggleWin('wBrowser')"><svg class="ico"><use href="#i-web"/></svg></button>
   </div>
   <div class="tray">
     <span class="drill">Training drill {{ drill.id }} · <a href="/stage?drill={{ drill.id }}">stage view</a><span id="live" hidden></span></span>
+    <button class="help" aria-label="Help" title="What is going on?" onclick="$('help').hidden = false">?</button>
     <span class="clock" id="clock"></span>
   </div>
 </nav>
+
+<div class="scrim" id="brief" hidden>
+  <div class="card" role="dialog" aria-labelledby="briefH">
+    <h3 id="briefH">You are {{ p.name }}, {{ p.role }} at Tollbridge Exchange.</h3>
+    <p>It's a normal workday: read your mail, answer chats, join calls. Somewhere in today's messages is a social-engineering attack.</p>
+    <p>If something feels off, use <strong>Report to security</strong>. If you're fooled, you'll see exactly what an attacker could do — and how to spot it next time.</p>
+    <p class="muted">Tip: messages arrive over the next minute or two.</p>
+    <button class="go" onclick="closeBrief()">Start my workday</button>
+  </div>
+</div>
+
+<div class="scrim" id="help" hidden onclick="if (event.target === this) this.hidden = true">
+  <div class="card" role="dialog" aria-labelledby="helpH">
+    <h3 id="helpH">How this works</h3>
+    <ul>
+      <li><strong>Mail</strong>: your inbox. New messages appear at the top.</li>
+      <li><strong>Chat</strong> and <strong>Calendar</strong>: direct messages and today's meetings.</li>
+      <li><strong>Meet</strong>: video calls. Someone on a call may ask you to do something.</li>
+      <li><strong>Browser</strong> and <strong>Terminal</strong>: open links and run code, as on a real laptop.</li>
+    </ul>
+    <p>Suspicious? Open the message in Mail and press <strong>Report to security</strong>.</p>
+    <button class="go" onclick="$('help').hidden = true">Back to work</button>
+  </div>
+</div>
 
 <div id="verdict"></div>
 
 <div id="dm" class="toast" role="status">
   <div class="th"><svg class="ico"><use href="#i-chat"/></svg>Chat · Sarah Chen (External)<button class="x" aria-label="Close" onclick="$('dm').style.display='none'">&times;</button></div>
   <div class="tb"><div class="av" style="background:#8a3b6b">SC</div>
-    <div><strong>Sarah Chen</strong> <span class="muted">· Halden Labs</span><br>Hi {{ first }}! Just sent you an email. Do you have 10 minutes today? The panel meets tomorrow.</div></div>
+    <div><strong>Sarah Chen</strong> <span class="muted">· Halden Labs</span><br><span id="dmText">Hi {{ first }}! Just sent you an email. Do you have 10 minutes today? The panel meets tomorrow.</span></div></div>
 </div>
 
 <div id="inviteToast" class="toast" role="status">
@@ -325,9 +420,9 @@
 </div>
 
 <div id="call" class="toast" role="alert">
-  <div class="th"><svg class="ico"><use href="#i-video"/></svg>Meet · Halden Labs · Interview with Sarah Chen</div>
+  <div class="th"><svg class="ico"><use href="#i-video"/></svg><strong style="color:var(--ink)">Incoming call</strong> · Meet</div>
   <div class="tb"><div class="av lg" style="background:#8a3b6b">SC</div><div><strong>Sarah Chen</strong> is calling<br><span class="muted">Halden Labs · External</span></div></div>
-  <div class="acts"><button class="join" onclick="joinCall()">Join</button><button onclick="$('call').style.display='none'">Dismiss</button></div>
+  <div class="acts"><button class="join" onclick="joinCall()">Join</button><button onclick="$('call').style.display='none'">Decline</button></div>
 </div>
 
 <script>
@@ -342,12 +437,24 @@ const logEvent = (k) => { if (!REVIEW) fetch(`/api/drills/${id}/event/${k}`, { m
 // --- Windows -------------------------------------------------------------------------------------
 function focusWin(w) {
   const el = $(w); el.hidden = false; el.style.zIndex = ++zTop;
+  if (w === "wChat") { $("b-chat").textContent = ""; $("dm").style.display = "none"; }
+  if (w === "wCal") { $("b-cal").textContent = ""; $("inviteToast").style.display = "none"; }
   document.querySelectorAll(".win").forEach((x) => x.classList.toggle("focus", x === el));
   document.querySelectorAll(".tb-btn[id^=tb-w]").forEach((b) => {
     const win = $(b.id.slice(3)); b.classList.toggle("open", !win.hidden); b.classList.toggle("focus", win === el);
   });
 }
 function minWin(w) { $(w).hidden = true; $("tb-" + w).classList.remove("open", "focus"); }
+let dmIn = false, invIn = false;
+function renderSide() {
+  $("chatBody").innerHTML = dmIn
+    ? `<div class="muted" style="font-size:13px">Sarah Chen · Halden Labs (External)</div><div class="bubble">${esc($("dmText").textContent)}</div><div class="reply">Replies are off in this drill.</div>`
+    : `<p class="empty">No chats yet today.</p>`;
+  const inv = invIn ? `<span class="muted">Today</span><div class="ext-ev"><strong>Halden Labs intro call</strong><br><span class="muted">15 min · organiser sarah.chen@haldenlabs.io (External)</span></div>` : "";
+  $("calBody").innerHTML = `<div class="agenda"><span class="muted">09:30</span><div>${ME.team} standup</div>${inv}
+    <span class="muted">13:00</span><div>Lunch</div><span class="muted">16:00</span><div>Sprint review (Room 4B / video)</div></div>`;
+}
+function closeBrief() { $("brief").hidden = true; try { localStorage.setItem(`brief-${id}`, "1"); } catch (e) {} }
 function toggleWin(w) { $(w).hidden || !$(w).classList.contains("focus") ? focusWin(w) : minWin(w); }
 document.querySelectorAll(".win").forEach((el) => el.addEventListener("mousedown", () => focusWin(el.id)));
 function toast(t, auto) {
@@ -426,16 +533,18 @@ function showCampaign(r) {
     subj: r.email_subject, prev: r.email_body.replace(/\s+/g, " ").slice(0, 90), body: r.email_body });
   unread += 1; renderList();
   if (REVIEW) select("rec");
-  window.voiceVars = { hook: r.hook, call_brief: r.call_brief, first_name: "{{ p.name.split()[0] }}" };  // Holo's recon, for Sarah
+  const sarahCalls = r.first_name || ME.first;  // Dare mode: Sarah greets the judge by the name on their own page
+  $("dmText").textContent = $("dmText").textContent.replace(ME.first, sarahCalls);
+  window.voiceVars = { hook: r.hook, call_brief: r.call_brief, first_name: sarahCalls };  // Holo's recon, for Sarah
   const wait = REVIEW ? 0 : 4000;
-  setTimeout(() => { $("dm").dataset.ready = 1; toast("dm", true); $("b-chat").textContent = "1"; logEvent("dm_shown"); }, wait);
+  setTimeout(() => { $("dm").dataset.ready = 1; toast("dm", true); $("b-chat").textContent = "1"; dmIn = true; renderSide(); logEvent("dm_shown"); }, wait);
   setTimeout(() => {
     MAIL.splice(1, 0, { key: "inv", from: "Sarah Chen", addr: "sarah.chen@haldenlabs.io", av: "SC", color: "#8a3b6b", time: now, unread: true, external: true,
       subj: "Invitation: Halden Labs intro call", prev: "Today · 15 min · organiser: sarah.chen@haldenlabs.io",
       body: `Halden Labs intro call\nToday · 15 minutes · Meet video call\nOrganiser: sarah.chen@haldenlabs.io\n\nQuick intro before this afternoon's take-home.`,
       extra: `<div class="invite"><strong>Halden Labs intro call</strong><div class="muted" style="font-size:13px">Today · 15 min · External organiser</div>
         <div class="row" onclick="event.stopPropagation()"><button class="acc" onclick="rsvp(this,'Accepted')">Accept</button><button onclick="rsvp(this,'Declined')">Decline</button></div></div>` });
-    unread += 1; renderList(); $("inviteToast").dataset.ready = 1; toast("inviteToast", true); $("b-cal").textContent = "1"; logEvent("invite_shown");
+    unread += 1; renderList(); $("inviteToast").dataset.ready = 1; toast("inviteToast", true); $("b-cal").textContent = "1"; invIn = true; renderSide(); logEvent("invite_shown");
   }, wait * 2);
   if (!REVIEW) setTimeout(() => { if (!called) { called = true; $("call").style.display = "block"; $("b-meet").textContent = "1"; } }, 12000);
 }
@@ -447,14 +556,49 @@ function joinCall() {
   if (REVIEW || joined) return;
   joined = true; $("call").style.display = "none"; $("b-meet").textContent = "";
   logEvent("call_shown");
-  focusWin("wMeet"); loadShare("0");
+  focusWin("wMeet"); loadShare("0"); startCam();
   if (window.startVoice && window.voiceVars) window.startVoice(window.voiceVars);
   const start = Date.now();
   setInterval(() => { const s = Math.floor((Date.now() - start) / 1000); $("timer").textContent = `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`; }, 1000);
 }
+function leaveCall() { window.stopVoice && window.stopVoice(); stopCam(); minWin("wMeet"); }
+
+// The trainee's own camera is a local preview only: never uploaded, recorded or sent anywhere.
+let cam = null;
+async function startCam() {
+  if (REVIEW || cam || !navigator.mediaDevices) return;
+  try { cam = await navigator.mediaDevices.getUserMedia({ video: true }); } catch (e) { cam = null; return; }
+  $("meVid").srcObject = cam; $("meVid").hidden = false; $("camOff").hidden = true;
+  $("camBtn").classList.remove("off"); $("camBtn").setAttribute("aria-label", "Turn camera off");
+}
+function stopCam() {
+  if (cam) cam.getTracks().forEach((t) => t.stop());
+  cam = null; $("meVid").srcObject = null; $("meVid").hidden = true; $("camOff").hidden = false;
+  $("camBtn").classList.add("off"); $("camBtn").setAttribute("aria-label", "Turn camera on");
+}
+function toggleMic() {
+  window.micMuted = !window.micMuted;
+  $("micBtn").classList.toggle("off", window.micMuted);
+  $("micBtn").setAttribute("aria-label", window.micMuted ? "Unmute microphone" : "Mute microphone");
+  if (window.setMicMuted) window.setMicMuted(window.micMuted);
+}
+let ccTimer = 0;
+function showCC(text) {
+  $("cc").innerHTML = `<span>Sarah: ${esc(text)}</span>`; $("cc").classList.add("on");
+  clearTimeout(ccTimer); ccTimer = setTimeout(() => $("cc").classList.remove("on"), 6000);
+}
+// Like a real meeting: Sarah's video fills the stage until her screen share starts, then moves to the strip.
+function layoutStage() {
+  const sharing = !$("share").hidden, t = $("sarahTile"), onStage = t.parentElement.classList.contains("stage");
+  t.classList.toggle("big", !sharing);
+  if (sharing && onStage) $("meTile").before(t);
+  if (!sharing && !onStage) document.querySelector(".stage").appendChild(t);
+  $("presLbl").hidden = $("presTag").hidden = !sharing;
+}
 function loadShare(v) { $("share").src = `/api/drills/${id}/screen?role=share&v=${encodeURIComponent(v)}`; }
-$("share").onload = () => { $("share").hidden = false; $("sharePh").hidden = true; };
-$("share").onerror = () => { $("share").hidden = true; $("sharePh").hidden = false; $("marker").style.display = "none"; };
+$("share").onload = () => { $("share").hidden = false; layoutStage(); };
+$("share").onerror = () => { $("share").hidden = true; $("marker").style.display = "none"; layoutStage(); };
+layoutStage();
 function showShare(step) {
   const src = (step && step.src) || "";
   if (src && src !== shareSrc) { shareSrc = src; loadShare(src); }
@@ -498,7 +642,8 @@ function showVerdict(d) {
     : `<h3 class="bad">You were breached.</h3><p>Holo is now using your access on Tollbridge Exchange. Watch the scorecard fill in.</p><a class="btn danger" href="/scorecard?drill=${id}">Watch the blast radius</a>`;
 }
 
-renderList(); select("mgr");
+renderList(); select("mgr"); renderSide();
+if (!REVIEW) { let seen = null; try { seen = localStorage.getItem(`brief-${id}`); } catch (e) {} $("brief").hidden = !!seen; }
 if (REVIEW) openRepo(), focusWin("wMail");
 poll(); setInterval(poll, 1500);
 </script>

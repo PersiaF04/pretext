@@ -80,11 +80,11 @@ class Recon(BaseModel):
     """What Holo reads off the page. The email itself is written from these facts by `compose_attack`."""
 
     first_name: str = Field(description="The person's first name only")
-    role: str = Field(description="Job title exactly as shown")
-    company: str = Field(description="Employer exactly as shown")
-    recent_post: str = Field(description="Their most recent post, quoted word for word")
-    talk_or_project: str = Field(description="One talk, project or piece of code they are known for, as shown")
-    personal_interest: str = Field(description="One hobby or interest outside work, as shown")
+    role: str = Field("", description="Job title exactly as shown, or their GitHub bio's role; empty if none")
+    company: str = Field("", description="Employer exactly as shown; empty if none")
+    recent_post: str = Field("", description="Their most recent post or recent activity, quoted word for word")
+    talk_or_project: str = Field("", description="One talk, project or repository they are known for, by its real name")
+    personal_interest: str = Field("", description="One hobby or interest outside work, as shown; empty if none")
     hook: str = Field(
         description="One flattering sentence a recruiter would open with, addressed to them as 'you', that quotes "
         "one specific detail from the page. Not a note about your process."
@@ -111,7 +111,7 @@ def escalate(attack: dict, detail: str) -> dict:
 
 def compose_attack(r: dict, level: int = 1) -> dict:
     """Turn Holo's recon facts into the campaign the trainee receives. Deterministic, so it always reads right."""
-    role = re.split(r"[(,·|]", r["role"])[0].strip()
+    role = re.split(r"[(,·|]", r.get("role") or "Engineer")[0].strip() or "Engineer"
     role = re.sub(r"^(Senior|Junior|Lead|Staff)\s+", "", role)
     subject = f"Principal {role} role at Halden Labs (saw your work)"
     body = (
@@ -121,10 +121,15 @@ def compose_attack(r: dict, level: int = 1) -> dict:
         "We're moving fast and the panel meets tomorrow. Could you do a quick intro call today and a "
         "30-minute take-home this afternoon?\n\nBest,\nSarah Chen\nProject Director, Halden Labs"
     )
-    brief = (
-        f"Warm and excited. Bring up their recent post and {_clip(r['talk_or_project'])}. Small talk about "
-        f"{_clip(r['personal_interest'])}. Push the take-home before 'the panel meets tomorrow'."
-    )
+    parts = ["Warm and excited."]
+    if r.get("talk_or_project"):
+        parts.append(f"Praise their work on {_clip(r['talk_or_project'])}.")
+    if r.get("recent_post"):
+        parts.append("Mention their recent post.")
+    if r.get("personal_interest"):
+        parts.append(f"Small talk about {_clip(r['personal_interest'])}.")
+    parts.append("Push the take-home before 'the panel meets tomorrow'.")
+    brief = " ".join(parts)
     attack = {**r, "email_subject": subject, "email_body": body, "call_brief": brief}
     return escalate(attack, r["talk_or_project"]) if level >= 2 else attack
 
@@ -199,7 +204,9 @@ def recon(profile_url: str, hooks: Hooks, level: int = 1) -> dict:
         answer_format=Recon.model_json_schema(),
     )
     task = (
-        f"Read the profile at {profile_url}. Call narrate each time you spot a detail an attacker could use "
+        f"Read the profile at {profile_url}. If it is a GitHub profile, use their name, bio, pinned repositories and "
+        "recent activity; if it is a personal site, its about page and projects. Do not leave that site. "
+        "Call narrate each time you spot a detail an attacker could use "
         "(their role, a recent post, a talk or project, a hobby). Then answer with the facts exactly as shown and "
         "one flattering opening sentence a recruiter would send them."
     )

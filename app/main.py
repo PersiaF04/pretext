@@ -57,7 +57,7 @@ def _set_holo(drill_id: str, role: str, **fields) -> None:
     state.update(drill_id, holo=roles)
 
 
-PROFILE_RECON_TIMEOUT = 30.0  # seconds to wait for live recon of a judge's real profile before using the cache
+PROFILE_RECON_TIMEOUT = 75.0  # seconds to wait for live recon of a judge's real profile before using the cache
 
 
 def _run_with_timeout(run: Callable[[], dict], timeout: float) -> dict:
@@ -506,6 +506,12 @@ def tollbridge_control(request: Request, key: str, on: str = Form("1")):
 
 
 # --- Stage view: three acts and the leaderboard -----------------------------------------------------
+
+
+@app.get("/split/{drill_id}", response_class=HTMLResponse)
+def split(request: Request, drill_id: str):
+    drill = _drill_or_404(drill_id)
+    return _render(request, "split.html", drill_id=drill_id, who=PERSONAS[drill["persona"]]["name"])
 
 
 @app.get("/stage", response_class=HTMLResponse)

@@ -17,7 +17,9 @@ legend { padding: 0; }
 .person:has(input:focus-visible) { outline: 2px solid var(--safe); outline-offset: 3px; }
 .field label, summary { display: block; font-size: 13px; color: var(--ink2); text-transform: uppercase; letter-spacing: .03em; margin: 0 0 8px; }
 input[type=text], input[type=url] { font: inherit; width: 100%; max-width: 480px; padding: 12px 14px; background: var(--surface); color: var(--ink); border: 1px solid var(--rule); border-radius: 8px; }
-details { margin: 0 0 32px; } summary { display: list-item; cursor: pointer; color: var(--safe); }
+.dare { border: 2px solid var(--hit); padding: 20px 24px; margin: 0 0 32px; background: oklch(88% .18 98 / .06); }
+.dare h2 { color: var(--hit); margin-bottom: 8px; }
+.dare p { color: var(--ink2); font-size: 15px; max-width: 66ch; margin: 0 0 16px; } .dare .fine { font-size: 13px; margin: 8px 0 0; }
 details p { color: var(--ink2); font-size: 15px; max-width: 60ch; }
 @media (max-width: 860px) { .people { grid-template-columns: 1fr; } }
 </style>
@@ -42,11 +44,13 @@ details p { color: var(--ink2); font-size: 15px; max-width: 60ch; }
       <label for="judge">Your name (for the leaderboard)</label>
       <input type="text" id="judge" name="judge" placeholder="e.g. Alex from H Company">
     </div>
-    <details><summary>Optional: use my real public profile</summary>
-      <div class="field"><label for="profile_url">Your GitHub or personal site</label>
-      <input type="url" id="profile_url" name="profile_url" placeholder="https://github.com/you"></div>
-      <p>Opt-in. Holo reads that page for the drill; if it takes over 30 seconds we use the persona. Nothing is kept after the demo.</p>
-    </details>
+    <section class="dare" aria-labelledby="dareH">
+      <h2 id="dareH">Dare mode · let Holo research you</h2>
+      <p>Paste your own GitHub or personal site. Holo reads it live, and the attack you get is built from <em>your</em> real work: the email, and the recruiter who calls you. Opt-in, and nothing is kept after the demo.</p>
+      <div class="field"><label for="profile_url">Your GitHub or website (optional)</label>
+      <input type="url" id="profile_url" name="profile_url" placeholder="https://github.com/your-name"></div>
+      <p class="fine">Holo gets about a minute; if your page is slow or blocks bots, you get the persona's attack instead.</p>
+    </section>
     <button class="btn solid" type="submit">Start my workday</button>
   </form>
 </main>

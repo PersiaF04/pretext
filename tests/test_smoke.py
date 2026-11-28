@@ -49,7 +49,10 @@ def test_qr_page_encodes_join_url(client, monkeypatch):
 def test_bitten_drill_records_blast_radius(client):
     r = client.post("/join", data={"judge": "Test judge", "persona": "ffion"}, follow_redirects=False)
     drill_id = r.headers["location"].rsplit("/", 1)[1]
-    assert client.get(f"/laptop/{drill_id}").status_code == 200
+    page = client.get(f"/laptop/{drill_id}")
+    assert page.status_code == 200
+    assert "Start my workday" in page.text and "You are Ffion Baptiste, Senior Wallet Engineer" in page.text
+    assert 'id="sarahTile"' in page.text and 'id="wChat"' in page.text and 'id="wCal"' in page.text
     assert _wait(lambda: state.get(drill_id)["recon"] is not None)
 
     assert client.post(f"/canary/hit/{drill_id}").json() == {"status": "caught"}
@@ -363,3 +366,17 @@ def test_prewarmed_recon_is_reused_without_a_new_holo_session(client, monkeypatc
     main._run_attack_prep(drill["id"])
     d = state.get(drill["id"])
     assert d["recon"]["hook"] == "warm hook" and d["holo"]["recon"]["status"] == "done" and d["campaign_sent"]
+
+
+def test_compose_attack_handles_a_sparse_github_profile():
+    from agents.holo import compose_attack
+
+    out = compose_attack({"first_name": "Alex", "hook": "Your pretext-detector repo is clever.", "sources": ["https://github.com/alex"]})
+    assert out["email_body"].startswith("Hi Alex,") and "Principal Engineer" in out["email_subject"]
+    assert "Small talk about ." not in out["call_brief"]
+
+
+def test_split_view_frames_the_laptop_and_the_stage(client):
+    drill = state.create_drill("J", "ffion")
+    html = client.get(f"/split/{drill['id']}").text
+    assert f'src="/laptop/{drill["id"]}"' in html and f'src="/stage?drill={drill["id"]}"' in html
