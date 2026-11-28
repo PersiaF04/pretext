@@ -298,7 +298,7 @@ def laptop_event(drill_id: str, kind: str):
         raise HTTPException(400)
     if not any(e["kind"] == kind for e in state.get(drill_id)["events"]):
         state.add_event(drill_id, kind, LAPTOP_EVENTS[kind])
-        if kind == "call_shown":  # the fake interview starts: Holo becomes the recruiter's screen-share
+        if kind == "invite_shown":  # warm up the recruiter's screen-share before the call so it is live on Join
             threading.Thread(target=_run_share, args=(drill_id,), daemon=True).start()
     return {"ok": True}
 
