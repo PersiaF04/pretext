@@ -129,6 +129,25 @@
   .tile .nm { position:absolute; left:8px; bottom:6px; font-size:12px; display:flex; gap:6px; align-items:center; }
   .tile .pres { background:#2f6fd6; color:#fff; font-size:11px; padding:0 6px; border-radius:4px; }
   .tile.speaking { box-shadow:inset 0 0 0 2px #5fb37a; }
+  .tile video { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; border-radius:6px; transform:scaleX(-1); }
+  .tile video[hidden] { display:none; }
+  .feed { position:absolute; inset:0; width:100%; height:100%; border-radius:6px; }
+  .tile.big { position:absolute; inset:0; aspect-ratio:auto; border-radius:0; }
+  .tile.big .nm { font-size:14px; left:12px; bottom:10px; }
+  #sarahTile .nm { background:#00000066; padding:1px 6px; border-radius:4px; }
+  #sarahTile.speaking { box-shadow:inset 0 0 0 3px #5fb37a, 0 0 18px #5fb37a88; }
+  .sc-body { transform-box:fill-box; transform-origin:50% 100%; animation:breathe 4.5s ease-in-out infinite; }
+  .sc-eyes { transform-box:fill-box; transform-origin:center; animation:blink 5.2s infinite; }
+  .sc-mouth { transform-box:fill-box; transform-origin:center; transform:scaleY(.35); }
+  .speaking .sc-mouth { animation:talk .22s ease-in-out infinite alternate; }
+  .speaking.vol .sc-mouth { animation:none; transform:scaleY(calc(.35 + var(--m, 0) * 2.4)); }
+  @keyframes breathe { 50% { transform:scale(1.012) translateY(-.4px); } }
+  @keyframes blink { 0%, 95%, 100% { transform:scaleY(1); } 97% { transform:scaleY(.1); } }
+  @keyframes talk { from { transform:scaleY(.4); } to { transform:scaleY(1.6); } }
+  @media (prefers-reduced-motion:reduce) { .sc-body, .sc-eyes, .speaking .sc-mouth { animation:none; } }
+  #cc { flex:none; min-height:24px; margin:8px 16px 0; text-align:center; font-size:15px; color:#fff; opacity:0; transition:opacity .6s; }
+  #cc.on { opacity:1; }
+  #cc span { background:#000000b3; padding:3px 10px; border-radius:4px; }
   .m-bar { flex:none; display:flex; justify-content:center; gap:8px; padding:12px; }
   .m-bar button { width:44px; height:40px; padding:0; display:grid; place-items:center; background:#3a4049; border:0; color:#e8eaed; border-radius:6px; }
   .m-bar .off { background:#5a3030; }
@@ -253,14 +272,29 @@
       <div class="m-head"><span class="rec"></span><strong>Interview with Sarah Chen</strong><span id="timer">00:00</span></div>
       <div class="m-main">
         <div class="stage">
-          <span class="lbl">Sarah Chen is presenting</span>
+          <span class="lbl" id="presLbl" hidden>Sarah Chen is presenting</span>
           <div class="shot"><img id="share" alt="Sarah Chen's shared screen" hidden><span id="marker"></span></div>
-          <div class="ph" id="sharePh">Sarah is about to share her screen&hellip;</div>
           <div id="caption"></div>
         </div>
         <div class="tiles">
-          <div class="tile" id="sarahTile"><div class="av" style="background:#8a3b6b">SC</div><span class="nm">Sarah Chen <span class="pres">Presenting</span></span></div>
-          <div class="tile"><div class="av" style="background:#3b5b7a">{{ initials }}</div><span class="nm">{{ first }} (you) · camera off</span></div>
+          <div class="tile" id="sarahTile"><svg class="feed" viewBox="0 0 160 100" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+              <defs><filter id="bokeh" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation="2.6"/></filter></defs>
+              <g filter="url(#bokeh)"><rect width="160" height="100" fill="#d8cbb8"/><rect x="104" y="8" width="44" height="52" fill="#eef3f6"/><rect x="104" y="8" width="44" height="52" fill="none" stroke="#b9a88f" stroke-width="3"/>
+                <rect x="6" y="22" width="44" height="3" fill="#8a6f52"/><rect x="9" y="12" width="5" height="10" fill="#3f6b8a"/><rect x="15" y="14" width="4" height="8" fill="#b4553f"/><rect x="20" y="11" width="6" height="11" fill="#d1a64a"/><rect x="34" y="15" width="10" height="7" fill="#6c8a5a"/>
+                <rect x="6" y="44" width="44" height="3" fill="#8a6f52"/><rect x="10" y="35" width="9" height="9" fill="#a3876a"/><circle cx="135" cy="74" r="14" fill="#5f8a5a"/><circle cx="124" cy="66" r="9" fill="#78a26c"/><rect x="128" y="82" width="14" height="18" fill="#9a7b5d"/></g>
+              <g class="sc-body">
+                <path d="M44 100c2-17 14-24 36-24s34 7 36 24z" fill="#2f3e57"/><path d="M70 77l10 12 10-12z" fill="#f2f2f0"/>
+                <rect x="73" y="62" width="14" height="16" rx="5" fill="#d9a384"/>
+                <path d="M57 46c-2-22 10-33 23-33s26 10 23 33c-1 12 3 20 6 26-8 3-16 1-19-3l-20 0c-4 4-12 6-19 3 3-6 7-14 6-26z" fill="#3a2419"/>
+                <ellipse cx="80" cy="45" rx="15.5" ry="19" fill="#e5b293"/>
+                <path d="M64 42c1-14 8-21 17-21 9 0 15 6 16 15-8-1-16-5-20-11-3 7-8 13-13 17z" fill="#3a2419"/>
+                <path d="M70.5 40.5q3-1.6 6 0M83.5 40.5q3-1.6 6 0" stroke="#3a2419" stroke-width="1.1" fill="none" stroke-linecap="round"/>
+                <g class="sc-eyes"><ellipse cx="73.5" cy="45" rx="1.7" ry="1.9" fill="#2a1d17"/><ellipse cx="86.5" cy="45" rx="1.7" ry="1.9" fill="#2a1d17"/></g>
+                <path d="M80 46.5l-1.6 6.5h3" stroke="#c48c6e" stroke-width=".9" fill="none" stroke-linecap="round"/>
+                <ellipse cx="71" cy="53" rx="3" ry="1.6" fill="#e79a86" opacity=".45"/><ellipse cx="89" cy="53" rx="3" ry="1.6" fill="#e79a86" opacity=".45"/>
+                <ellipse class="sc-mouth" cx="80" cy="57.5" rx="3.6" ry="1.5" fill="#9b4a4a"/>
+              </g></svg><span class="nm">Sarah Chen <span class="pres" id="presTag" hidden>Presenting</span></span></div>
+          <div class="tile" id="meTile"><div class="av" style="background:#3b5b7a">{{ initials }}</div><video id="meVid" autoplay muted playsinline hidden></video><span class="nm">{{ first }} (you)<span id="camOff"> · camera off</span></span></div>
           <p id="voiceNote" style="margin:0;font-size:12px;color:#b3b9c2"></p>
           {% if elevenlabs_agent_id %}
           <script type="module">
@@ -273,22 +307,33 @@
                   agentId: "{{ elevenlabs_agent_id }}", dynamicVariables: vars,
                   onConnect: () => { $("voiceNote").textContent = "Audio connected · speak to Sarah"; },
                   onModeChange: ({ mode }) => $("sarahTile").classList.toggle("speaking", mode === "speaking"),
+                  onMessage: ({ message, source, role }) => { if (source === "ai" || role === "agent") showCC(message); },
                   onDisconnect: () => { $("sarahTile").classList.remove("speaking"); $("voiceNote").textContent = "Sarah left the call"; },
                   onError: () => { $("voiceNote").textContent = "Audio unavailable"; },
                 });
+                if (window.micMuted) convo.setMicMuted?.(true);
+                const tile = $("sarahTile"), tick = () => {  // audio-reactive mouth from Sarah's output level
+                  if (!convo) return;
+                  const v = convo.getOutputVolume?.();
+                  if (typeof v === "number") { tile.classList.add("vol"); tile.style.setProperty("--m", Math.min(1, v * 1.6).toFixed(3)); }
+                  requestAnimationFrame(tick);
+                };
+                requestAnimationFrame(tick);
               } catch (e) { $("voiceNote").textContent = "Allow the microphone to hear Sarah"; }
             };
-            window.stopVoice = () => { if (convo) convo.endSession(); };
+            window.stopVoice = () => { if (convo) { const c = convo; convo = null; c.endSession(); } };
+            window.setMicMuted = (m) => { try { convo && convo.setMicMuted?.(m); } catch (e) {} };
           </script>
           {% endif %}
         </div>
       </div>
+      <div id="cc" aria-live="polite"></div>
       <div class="m-bar">
-        <button aria-label="Microphone"><svg class="ico"><use href="#i-mic"/></svg></button>
-        <button class="off" aria-label="Camera (off)"><svg class="ico"><use href="#i-video"/></svg></button>
+        <button id="micBtn" aria-label="Mute microphone" onclick="toggleMic()"><svg class="ico"><use href="#i-mic"/></svg></button>
+        <button id="camBtn" class="off" aria-label="Turn camera on" onclick="cam ? stopCam() : startCam()"><svg class="ico"><use href="#i-video"/></svg></button>
         <button aria-label="Share screen"><svg class="ico"><use href="#i-share"/></svg></button>
         <button aria-label="Meeting chat"><svg class="ico"><use href="#i-chat"/></svg></button>
-        <button class="leave" onclick="window.stopVoice && window.stopVoice(); minWin('wMeet')"><svg class="ico"><use href="#i-phone"/></svg>Leave</button>
+        <button class="leave" onclick="leaveCall()"><svg class="ico"><use href="#i-phone"/></svg>Leave</button>
       </div>
     </div>
   </section>
@@ -447,14 +492,49 @@ function joinCall() {
   if (REVIEW || joined) return;
   joined = true; $("call").style.display = "none"; $("b-meet").textContent = "";
   logEvent("call_shown");
-  focusWin("wMeet"); loadShare("0");
+  focusWin("wMeet"); loadShare("0"); startCam();
   if (window.startVoice && window.voiceVars) window.startVoice(window.voiceVars);
   const start = Date.now();
   setInterval(() => { const s = Math.floor((Date.now() - start) / 1000); $("timer").textContent = `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`; }, 1000);
 }
+function leaveCall() { window.stopVoice && window.stopVoice(); stopCam(); minWin("wMeet"); }
+
+// The trainee's own camera is a local preview only: never uploaded, recorded or sent anywhere.
+let cam = null;
+async function startCam() {
+  if (REVIEW || cam || !navigator.mediaDevices) return;
+  try { cam = await navigator.mediaDevices.getUserMedia({ video: true }); } catch (e) { cam = null; return; }
+  $("meVid").srcObject = cam; $("meVid").hidden = false; $("camOff").hidden = true;
+  $("camBtn").classList.remove("off"); $("camBtn").setAttribute("aria-label", "Turn camera off");
+}
+function stopCam() {
+  if (cam) cam.getTracks().forEach((t) => t.stop());
+  cam = null; $("meVid").srcObject = null; $("meVid").hidden = true; $("camOff").hidden = false;
+  $("camBtn").classList.add("off"); $("camBtn").setAttribute("aria-label", "Turn camera on");
+}
+function toggleMic() {
+  window.micMuted = !window.micMuted;
+  $("micBtn").classList.toggle("off", window.micMuted);
+  $("micBtn").setAttribute("aria-label", window.micMuted ? "Unmute microphone" : "Mute microphone");
+  if (window.setMicMuted) window.setMicMuted(window.micMuted);
+}
+let ccTimer = 0;
+function showCC(text) {
+  $("cc").innerHTML = `<span>Sarah: ${esc(text)}</span>`; $("cc").classList.add("on");
+  clearTimeout(ccTimer); ccTimer = setTimeout(() => $("cc").classList.remove("on"), 6000);
+}
+// Like a real meeting: Sarah's video fills the stage until her screen share starts, then moves to the strip.
+function layoutStage() {
+  const sharing = !$("share").hidden, t = $("sarahTile"), onStage = t.parentElement.classList.contains("stage");
+  t.classList.toggle("big", !sharing);
+  if (sharing && onStage) $("meTile").before(t);
+  if (!sharing && !onStage) document.querySelector(".stage").appendChild(t);
+  $("presLbl").hidden = $("presTag").hidden = !sharing;
+}
 function loadShare(v) { $("share").src = `/api/drills/${id}/screen?role=share&v=${encodeURIComponent(v)}`; }
-$("share").onload = () => { $("share").hidden = false; $("sharePh").hidden = true; };
-$("share").onerror = () => { $("share").hidden = true; $("sharePh").hidden = false; $("marker").style.display = "none"; };
+$("share").onload = () => { $("share").hidden = false; layoutStage(); };
+$("share").onerror = () => { $("share").hidden = true; $("marker").style.display = "none"; layoutStage(); };
+layoutStage();
 function showShare(step) {
   const src = (step && step.src) || "";
   if (src && src !== shareSrc) { shareSrc = src; loadShare(src); }
