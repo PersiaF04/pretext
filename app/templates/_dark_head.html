@@ -1,0 +1,24 @@
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --ground: oklch(24% .03 245); --surface: oklch(29% .03 245); --ink: oklch(96% .01 245);
+  --ink2: oklch(76% .02 245); --rule: oklch(42% .03 245); --hit: oklch(64% .23 15); --safe: oklch(78% .12 160);
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--ground); color: var(--ink); font: 17px/1.5 Sora, system-ui, sans-serif; }
+.wrap { max-width: 1200px; margin: 0 auto; padding: 48px 40px; }
+.kicker, .btn, h2, label, summary { font-family: "IBM Plex Mono", ui-monospace, monospace; }
+.kicker, h2 { font-size: 13px; font-weight: 500; color: var(--ink2); letter-spacing: .03em; text-transform: uppercase; margin: 0 0 16px; }
+h1 { font-weight: 700; font-size: clamp(2.2rem, 4.4vw, 3.8rem); line-height: 1.05; margin: 0 0 24px; letter-spacing: -.015em; max-width: 20ch; overflow-wrap: break-word; }
+.lede { color: var(--ink2); max-width: 56ch; margin: 0 0 32px; }
+a { color: var(--safe); }
+.btn { display: inline-block; font-size: 15px; font-weight: 500; padding: 14px 24px; border-radius: 8px; text-decoration: none; border: 2px solid var(--hit); cursor: pointer; }
+.btn.solid { background: var(--hit); color: oklch(16% .03 245); }
+.btn.line { background: none; color: var(--ink); border-color: var(--ink2); }
+.btn:hover { filter: brightness(1.08); }
+a:focus-visible, .btn:focus-visible, input:focus-visible, summary:focus-visible { outline: 2px solid var(--safe); outline-offset: 3px; }
+@media (max-width: 760px) { .wrap { padding: 32px 16px; } }
+</style>

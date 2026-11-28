@@ -1,24 +1,53 @@
-{% extends "base.html" %}
-{% block title %}Join the drill{% endblock %}
-{% block body %}
-<main style="max-width:560px">
-  <div class="card">
-    <h1>You're an employee at Tollbridge Exchange today</h1>
-    <p class="muted">Pick who you'll play. Then just do your job.</p>
-    <form method="post" action="/join">
+<!doctype html>
+<html lang="en">
+<head>
+<title>Pretext · Join the drill</title>
+{% include "_dark_head.html" %}
+<style>
+.wrap { max-width: 1040px; }
+fieldset { border: 0; margin: 0 0 32px; padding: 0; min-width: 0; }
+legend { padding: 0; }
+.people { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+.person { position: relative; display: block; background: var(--surface); border: 1px solid var(--rule); border-radius: 8px; padding: 20px; cursor: pointer; font-family: Sora, sans-serif; }
+.person input { position: absolute; opacity: 0; }
+.person b { display: block; font-size: 19px; }
+.person .meta { display: block; font: 13px "IBM Plex Mono", monospace; color: var(--ink2); margin: 4px 0 12px; }
+.person q { display: block; color: var(--ink2); font-size: 15px; }
+.person:has(input:checked) { border-color: var(--safe); box-shadow: inset 0 0 0 1px var(--safe); }
+.person:has(input:focus-visible) { outline: 2px solid var(--safe); outline-offset: 3px; }
+.field label, summary { display: block; font-size: 13px; color: var(--ink2); text-transform: uppercase; letter-spacing: .03em; margin: 0 0 8px; }
+input[type=text], input[type=url] { font: inherit; width: 100%; max-width: 480px; padding: 12px 14px; background: var(--surface); color: var(--ink); border: 1px solid var(--rule); border-radius: 8px; }
+details { margin: 0 0 32px; } summary { display: list-item; cursor: pointer; color: var(--safe); }
+details p { color: var(--ink2); font-size: 15px; max-width: 60ch; }
+@media (max-width: 860px) { .people { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<main class="wrap">
+  <p class="kicker">Pretext · live drill</p>
+  <h1>You work at Tollbridge Exchange today.</h1>
+  <p class="lede">Pick who you'll play. Then just do your job.</p>
+  <form method="post" action="/join">
+    <fieldset>
+      <legend><h2>Who you'll play</h2></legend>
+      <div class="people">
+        {% for slug, p in personas.items() %}
+        <label class="person"><input type="radio" name="persona" value="{{ slug }}"{% if loop.first %} checked{% endif %}>
+          <b>{{ p.name }}</b><span class="meta">{{ p.role }} · {{ p.team }}</span><q>{{ p.recent_post }}</q></label>
+        {% endfor %}
+      </div>
+    </fieldset>
+    <div class="field" style="margin-bottom:32px">
       <label for="judge">Your name (for the leaderboard)</label>
-      <input id="judge" name="judge" placeholder="e.g. Alex from H Company">
-      <label for="persona">Who you'll play</label>
-      <select id="persona" name="persona">
-        {% for slug, p in personas.items() %}<option value="{{ slug }}">{{ p.name }}, {{ p.role }}</option>{% endfor %}
-      </select>
-      <details style="margin-top:12px"><summary>Optional: use my real public profile</summary>
-        <label for="profile_url">Your GitHub or personal site</label>
-        <input id="profile_url" name="profile_url" placeholder="https://github.com/you">
-        <p class="muted">Opt-in. Holo reads that page for the drill; if it takes over 30 seconds we use the persona. Nothing is kept after the demo.</p>
-      </details>
-      <p><button class="primary" type="submit">Start my workday</button></p>
-    </form>
-  </div>
+      <input type="text" id="judge" name="judge" placeholder="e.g. Alex from H Company">
+    </div>
+    <details><summary>Optional: use my real public profile</summary>
+      <div class="field"><label for="profile_url">Your GitHub or personal site</label>
+      <input type="url" id="profile_url" name="profile_url" placeholder="https://github.com/you"></div>
+      <p>Opt-in. Holo reads that page for the drill; if it takes over 30 seconds we use the persona. Nothing is kept after the demo.</p>
+    </details>
+    <button class="btn solid" type="submit">Start my workday</button>
+  </form>
 </main>
-{% endblock %}
+</body>
+</html>

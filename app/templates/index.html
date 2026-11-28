@@ -1,15 +1,62 @@
-{% extends "base.html" %}
-{% block body %}
-<main>
-  <h1>Pretext</h1>
-  <p><strong>ElevenLabs speaks. Holo acts. Incident.io responds. Cognee remembers.</strong><br>
-  Social-engineering drills that feel real, modelled on the 2026 Binance fake-interview heist.</p>
-  <div class="row">
-    <div class="card grow"><h3>Judges</h3><p><a class="btn primary" href="/join">Start a drill</a></p></div>
-    <div class="card grow"><h3>Scorecard</h3><p><a class="btn" href="/scorecard">Leaderboard</a></p></div>
-    <div class="card grow"><h3>Simulated world</h3>
-      <p>{% for slug, p in personas.items() %}<a href="/profiles/{{ slug }}">{{ p.name }}</a><br>{% endfor %}
-      <a href="/halden">Halden Labs</a> · <a href="/tollbridge">Tollbridge admin</a></p></div>
+<!doctype html>
+<html lang="en">
+<head>
+<title>Pretext · Live drill</title>
+{% include "_dark_head.html" %}
+<style>
+.hero { display: grid; grid-template-columns: 7fr 5fr; gap: 64px; align-items: end; padding-bottom: 48px; border-bottom: 1px solid var(--rule); }
+.acts { display: flex; flex-wrap: wrap; gap: 16px; }
+.steps { list-style: none; margin: 0; padding: 0; counter-reset: s; }
+.steps li { counter-increment: s; display: grid; grid-template-columns: 40px 1fr; padding: 12px 0; border-top: 1px solid var(--rule); color: var(--ink2); }
+.steps li::before { content: "0" counter(s); font: 500 13px "IBM Plex Mono", monospace; color: var(--hit); padding-top: 4px; }
+.tag { margin: 20px 0 0; font-weight: 600; }
+.roles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1px; background: var(--rule); border: 1px solid var(--rule); }
+.roles div { background: var(--ground); padding: 20px 24px; color: var(--ink2); font-size: 15px; }
+.roles b { display: block; color: var(--ink); font-size: 17px; margin-bottom: 4px; }
+section { padding: 48px 0; }
+footer { display: grid; grid-template-columns: 7fr 5fr; gap: 64px; padding: 32px 0 0; border-top: 1px solid var(--rule); font-size: 15px; color: var(--ink2); }
+footer ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px 24px; }
+@media (max-width: 900px) { .hero, footer { grid-template-columns: 1fr; gap: 32px; } .roles { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 520px) { .roles { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<main class="wrap">
+  <div class="hero">
+    <div>
+      <p class="kicker">Pretext · live drill</p>
+      <h1>The Binance attack, rehearsed before it happens to you.</h1>
+      <p class="lede">About $6 billion walked out of Binance this month through a fake job interview. Holo, H Company's computer-use agent, re-enacts it against you, safely.</p>
+      <div class="acts"><a class="btn solid" href="/join">Start a drill</a><a class="btn line" href="/stage">Open the stage</a></div>
+    </div>
+    <div>
+      <h2>How it works</h2>
+      <ol class="steps">
+        <li>You play an employee at a crypto exchange.</li>
+        <li>A recruiter you've never met gets in touch.</li>
+        <li>You take the bait, or you report it.</li>
+      </ol>
+      <p class="tag">ElevenLabs speaks. Holo acts. Incident.io responds. Cognee remembers.</p>
+    </div>
   </div>
+  <section>
+    <h2>What Holo does</h2>
+    <div class="roles">
+      {% for key, text in roles.items() %}{% set name, line = text.split(": ", 1) %}
+      <div><b>{{ name }}</b>{{ line[:1]|upper }}{{ line[1:] }}.</div>{% endfor %}
+    </div>
+  </section>
+  <footer>
+    <div>
+      <h2>The simulated world</h2>
+      <ul>
+        {% for slug, p in personas.items() %}<li><a href="/profiles/{{ slug }}">{{ p.name }}</a></li>{% endfor %}
+        <li><a href="/halden">Halden Labs</a></li>
+        <li><a href="/tollbridge">Tollbridge admin</a></li>
+      </ul>
+    </div>
+    <p>Everything here is fictional.</p>
+  </footer>
 </main>
-{% endblock %}
+</body>
+</html>
