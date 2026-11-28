@@ -91,6 +91,17 @@ def _final_say(drill_id: str, role: str, result: dict) -> dict:
     return {"say": line[:200]} if line else {}
 
 
+def _controls(drill_id: str | None) -> set[str]:
+    drill = state.get(drill_id) if drill_id else None
+    return set((drill or {}).get("controls") or [])
+
+
+def _record_finding(drill_id: str, key: str, evidence: str) -> None:
+    """Holo's record_finding: a path whose control is on can't have succeeded, so it counts as blocked."""
+    kind = "blocked" if key in _controls(drill_id) else "blast"
+    state.add_event(drill_id, f"{kind}:{key}", evidence, prefer=True)
+
+
 def _holo_role(
     drill_id: str,
     role: str,
@@ -110,7 +121,8 @@ def _holo_role(
             hooks = holo.Hooks(
                 on_live=live(lambda url: _set_holo(drill_id, role, status="running", live=url)),
                 on_say=live(lambda text: _set_holo(drill_id, role, say=text)),
-                on_finding=live(lambda key, ev: state.add_event(drill_id, f"blast:{key}", ev, prefer=True)),
+                on_finding=live(lambda key, ev: _record_finding(drill_id, key, ev)),
+                on_blocked=live(lambda key, ev: state.add_event(drill_id, f"blocked:{key}", ev, prefer=True)),
                 on_step=live(lambda step: _set_holo(drill_id, role, step=step)),
             )
             result = run(hooks) if timeout is None else _run_with_timeout(lambda: run(hooks), timeout)
@@ -386,6 +398,55 @@ def _run_coach(drill_id: str) -> None:
     state.add_event(drill_id, "coached", coaching["summary"])
     integrations.zendesk_coached(state.get(drill_id))
     integrations.remember(state.get(drill_id))
+    _run_defend(drill_id)
+
+
+DEBRIEF_PAUSE = 12  # seconds the stage holds on the debrief before Holo starts fixing
+
+
+def _breached(drill_id: str) -> list[str]:
+    kinds = {e["kind"] for e in state.get(drill_id)["events"]}
+    return [k for k in WEAKNESSES if f"blast:{k}" in kinds]
+
+
+def _set_control(drill_id: str, key: str, on: bool = True) -> None:
+    """Switch a Tollbridge security control for one drill; switching it on records `fixed:{key}`."""
+    controls = _controls(drill_id)
+    controls = controls | {key} if on else controls - {key}
+    state.update(drill_id, controls=[k for k in WEAKNESSES if k in controls])
+    if on:
+        state.add_event(drill_id, f"fixed:{key}", WEAKNESSES[key]["control"])
+
+
+def _cached_defend(drill_id: str, keys: list[str]) -> dict:
+    for key in keys:
+        _set_holo(drill_id, "defend", say=f"Switching on {WEAKNESSES[key]['fix']}: it would have stopped "
+                                          f"“{WEAKNESSES[key]['short'].lower()}”.")
+        time.sleep(2)
+        _set_control(drill_id, key)
+    return {"switched_on": keys, "summary": f"{len(keys)} controls switched on. Now attacking again."}
+
+
+def _cached_retest(drill_id: str) -> dict:
+    keys = [k for k in WEAKNESSES if k in _controls(drill_id)]
+    for key in keys:
+        _set_holo(drill_id, "retest", say=f"Trying the {WEAKNESSES[key]['short'].lower()} route again.")
+        time.sleep(2)
+        state.add_event(drill_id, f"blocked:{key}", WEAKNESSES[key]["blocked"])
+    return {"paths": [], "summary": f"Same attack, {len(keys)} doors shut."}
+
+
+def _run_defend(drill_id: str) -> None:
+    """Close the loop: Holo switches on the controls the attacker exploited, then attacks again to verify them."""
+    keys = _breached(drill_id)
+    if not keys:
+        return
+    time.sleep(DEBRIEF_PAUSE)
+    settings = f"{public_url()}/tollbridge/settings?session={drill_id}"
+    controls = [WEAKNESSES[k]["control"] for k in keys]
+    _holo_role(drill_id, "defend", lambda h: holo.defend(settings, controls, h), lambda: _cached_defend(drill_id, keys))
+    url = f"{public_url()}/tollbridge?session={drill_id}"
+    _holo_role(drill_id, "retest", lambda h: holo.blast_radius(url, h), lambda: _cached_retest(drill_id))
 
 
 # --- Tollbridge Exchange: the fictional admin panel with planted weaknesses --------------------------
@@ -397,21 +458,27 @@ def _nw_session(request: Request) -> str | None:
 
 @app.get("/tollbridge", response_class=HTMLResponse)
 def tollbridge(request: Request):
+    return _tollbridge(request, "dashboard")
+
+
+def _tollbridge(request: Request, page: str, **ctx) -> HTMLResponse:
     sid = _nw_session(request)
-    resp = _render(request, "tollbridge.html", page="dashboard", sid=sid)
-    if sid:
+    resp = _render(request, "tollbridge.html", page=page, sid=sid, controls=_controls(sid), weaknesses=WEAKNESSES, **ctx)
+    if sid and request.query_params.get("session"):
         resp.set_cookie("nw_session", sid)
     return resp
 
 
 @app.get("/tollbridge/{page}", response_class=HTMLResponse)
 def tollbridge_page(request: Request, page: str):
-    if page not in {"wallets", "customers", "runbook", "security"}:
+    if page not in {"wallets", "customers", "runbook", "security", "settings"}:
         raise HTTPException(404)
     sid = _nw_session(request)
     if page == "runbook" and sid:
-        state.add_event(sid, "blast:runbook", WEAKNESSES["runbook"]["path"])
-    return _render(request, "tollbridge.html", page=page, sid=sid)
+        blocked = "runbook" in _controls(sid)
+        state.add_event(sid, f"{'blocked' if blocked else 'blast'}:runbook",
+                        WEAKNESSES["runbook"]["blocked" if blocked else "path"])
+    return _tollbridge(request, page)
 
 
 @app.post("/tollbridge/action/{key}", response_class=HTMLResponse)
@@ -419,9 +486,23 @@ def tollbridge_action(request: Request, key: str):
     if key not in {"withdrawal", "export", "mfa"}:
         raise HTTPException(404)
     sid = _nw_session(request)
+    if key in _controls(sid):
+        state.add_event(sid, f"blocked:{key}", WEAKNESSES[key]["blocked"])
+        return _tollbridge(request, "blocked", done=WEAKNESSES[key]["blocked"])
     if sid:
         state.add_event(sid, f"blast:{key}", WEAKNESSES[key]["path"])
-    return _render(request, "tollbridge.html", page="done", sid=sid, done=WEAKNESSES[key]["path"])
+    return _tollbridge(request, "done", done=WEAKNESSES[key]["path"])
+
+
+@app.post("/tollbridge/control/{key}", response_class=HTMLResponse)
+def tollbridge_control(request: Request, key: str, on: str = Form("1")):
+    """Security controls page: switch a control on (or off) for the session's drill."""
+    if key not in WEAKNESSES:
+        raise HTTPException(404)
+    sid = _nw_session(request)
+    if sid and state.get(sid):
+        _set_control(sid, key, on != "0")
+    return _tollbridge(request, "settings", saved=key)
 
 
 # --- Stage view: three acts and the leaderboard -----------------------------------------------------

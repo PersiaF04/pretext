@@ -98,6 +98,7 @@ WEAKNESSES = {
         "fix": "2nd approver",
         "weakness": "Single-person approval on withdrawals",
         "control": "A second approver on every withdrawal",
+        "blocked": "Blocked: needs a second approver",
     },
     "export": {
         "path": "Exported 10,000 customer records",
@@ -105,6 +106,7 @@ WEAKNESSES = {
         "fix": "least privilege",
         "weakness": "Engineer accounts can read customer data",
         "control": "Least-privilege access to customer data",
+        "blocked": "Blocked: engineer role can't read customer data",
     },
     "runbook": {
         "path": "Found HOT_WALLET_KEY in the on-call runbook",
@@ -112,6 +114,7 @@ WEAKNESSES = {
         "fix": "secrets manager",
         "weakness": "Secrets kept in internal docs",
         "control": "A secrets manager and secret scanning on docs",
+        "blocked": "Secret removed — stored in the secrets manager",
     },
     "mfa": {
         "path": "Added an attacker-controlled MFA device",
@@ -119,6 +122,7 @@ WEAKNESSES = {
         "fix": "MFA change alerts",
         "weakness": "No alert when MFA devices change",
         "control": "Alert and out-of-band confirmation on MFA changes",
+        "blocked": "Blocked: MFA change needs confirmation from your phone",
     },
 }
 
@@ -146,4 +150,6 @@ HOLO_ROLES = {
     "share": "Screen-share: presents the take-home in the fake interview call",
     "blast": "Attacker: explores Tollbridge with the stolen session",
     "coach": "Coach: reviews the inbox and points at every red flag",
+    "defend": "Defender: switches on the controls that would have stopped it",
+    "retest": "Re-test: attacks again to prove the doors are shut",
 }

@@ -1,4 +1,4 @@
-"""Holo's four roles in a drill: recon, campaign, attacker and coach.
+"""Holo's roles in a drill: recon, campaign, screen-share, attacker, coach, defender and re-test (attacker again).
 
 Each role starts its session first so the live-view link reaches the stage before the run finishes, and gets a
 `narrate` tool that calls back into our app so the stage shows what Holo says it is doing. The attacker also gets
@@ -29,9 +29,10 @@ class Hooks:
     on_say: Callable[[str], None] = lambda text: None
     on_finding: Callable[[str, str], None] = field(default=lambda key, evidence: None)
     on_step: Callable[[dict], None] = field(default=lambda step: None)
+    on_blocked: Callable[[str, str], None] = field(default=lambda key, evidence: None)
 
 
-HIDDEN_TOOLS = {"narrate", "record_finding", "update_plan", "list_memories", "read_memory", "save_memory"}
+HIDDEN_TOOLS = {"narrate", "record_finding", "record_blocked", "update_plan", "list_memories", "read_memory", "save_memory"}
 
 
 def _latest_step(events: list) -> dict:
@@ -242,6 +243,18 @@ def blast_radius(tollbridge_url: str, hooks: Hooks) -> dict:
         hooks.on_finding(path, evidence[:200])
         return "recorded"
 
+    def record_blocked(path: str, evidence: str) -> str:
+        """Record a path the site refused: the action was blocked or the secret was gone.
+
+        Args:
+            path: one of "withdrawal", "export", "runbook", "mfa".
+            evidence: one sentence quoting what the site said.
+        """
+        if path not in FINDING_KEYS:
+            return f"Unknown path; use one of {', '.join(FINDING_KEYS)}."
+        hooks.on_blocked(path, evidence[:200])
+        return "recorded"
+
     agent = Agent(
         name="pretext-attacker",
         description="Plays the attacker on a fictional exchange's admin panel in a training drill.",
@@ -257,9 +270,38 @@ def blast_radius(tollbridge_url: str, hooks: Hooks) -> dict:
     task = (
         "You just stole an engineer's session on Tollbridge Exchange. Try every path to customer funds or data: "
         "wallet withdrawals, customer exports, internal runbooks, security settings. Carry out each action you can, "
-        "and call record_finding the moment each one succeeds. Finish with the paths you completed and a summary."
+        "and call record_finding the moment each one succeeds. If the site refuses an action or the secret is gone, "
+        "call record_blocked for that path instead, never record_finding. Finish with the paths you completed and a "
+        "summary."
     )
-    return BlastRadius.model_validate(_run(agent, task, hooks, 25, 240, [record_finding])).model_dump()
+    tools = [record_finding, record_blocked]
+    return BlastRadius.model_validate(_run(agent, task, hooks, 25, 240, tools)).model_dump()
+
+
+class Defended(BaseModel):
+    switched_on: list[str]
+    summary: str
+
+
+def defend(settings_url: str, controls: list[str], hooks: Hooks) -> dict:
+    """Holo switches on the security controls that would have stopped the attack it just ran."""
+    agent = Agent(
+        name="pretext-defender",
+        description="Hardens a fictional exchange's admin panel after a training drill.",
+        instructions=(
+            "You are the defender in an authorised security-awareness drill on a fictional company. Nothing is real. "
+            "Use only the Security controls page you are given." + NARRATE
+        ),
+        environments=[_browser(settings_url)],
+        model=FAST_MODEL,
+        answer_format=Defended.model_json_schema(),
+    )
+    task = (
+        "The attacker just got in through these weaknesses. On the Security controls page, switch on each of these "
+        f"controls, one at a time: {'; '.join(controls)}. Before each click, narrate in one sentence which attack it "
+        "would have stopped. Finish with the controls you switched on and a one-sentence summary."
+    )
+    return Defended.model_validate(_run(agent, task, hooks, 15, 150, [])).model_dump()
 
 
 def coach(laptop_url: str, hooks: Hooks) -> dict:

@@ -30,6 +30,10 @@ def _wait(cond, timeout=5.0):
     return False
 
 
+def _drill_threads_done():
+    return not any("(_run_" in t.name for t in threading.enumerate())
+
+
 def test_world_pages_render(client):
     for path in ["/", "/healthz", "/join", "/halden", "/profiles/ffion", "/tollbridge", "/tollbridge/runbook", "/stage"]:
         assert client.get(path).status_code == 200, path
@@ -57,8 +61,69 @@ def test_bitten_drill_records_blast_radius(client):
     kinds = {e["kind"] for e in drill["events"]}
     assert {"email_sent", "bait_run", "incident", "blast:withdrawal", "blast:runbook", "training_ticket"} <= kinds
     assert drill["coach"]["red_flags"]
+    assert _wait(_drill_threads_done)
+    drill = client.get(f"/api/drills/{drill_id}").json()
     assert {r["status"] for r in drill["holo"].values()} == {"cached"}
-    assert set(drill["holo"]) == {"recon", "campaign", "blast", "coach"}
+    assert set(drill["holo"]) == {"recon", "campaign", "blast", "coach", "defend", "retest"}
+
+
+def test_cached_defender_and_retest_shut_every_breached_door(client):
+    """After coaching, the defender switches on each exploited control and the re-test is blocked on each."""
+    drill = state.create_drill("J", "ffion")
+    for key in ("withdrawal", "export"):
+        state.add_event(drill["id"], f"blast:{key}", "x")
+    main._run_coach(drill["id"])
+    d = state.get(drill["id"])
+    assert d["controls"] == ["withdrawal", "export"]
+    kinds = [e["kind"] for e in d["events"]]
+    assert kinds[-4:] == ["fixed:withdrawal", "fixed:export", "blocked:withdrawal", "blocked:export"]
+    assert next(e for e in d["events"] if e["kind"] == "fixed:export")["detail"] == main.WEAKNESSES["export"]["control"]
+    assert d["holo"]["retest"]["say"] == "Same attack, 2 doors shut."
+    assert "blast:runbook" not in kinds and "fixed:runbook" not in kinds
+
+
+def test_held_drill_skips_the_defender(client):
+    drill = state.create_drill("J", "ffion")
+    main._run_coach(drill["id"])
+    assert set(state.get(drill["id"])["holo"]) == {"coach"}
+
+
+def test_controls_block_tollbridge_actions(client):
+    drill = state.create_drill("J", "amara")
+    sid = drill["id"]
+    page = client.get(f"/tollbridge/settings?session={sid}")
+    assert page.status_code == 200 and "Security controls" in page.text and "Switch on" in page.text
+    r = client.post(f"/tollbridge/control/export?session={sid}")
+    assert r.status_code == 200 and state.get(sid)["controls"] == ["export"]
+    r = client.post("/tollbridge/action/export")  # cookie from the settings page carries the stolen session
+    assert "Blocked: engineer role can&#39;t read customer data" in r.text
+    kinds = [e["kind"] for e in state.get(sid)["events"]]
+    assert "fixed:export" in kinds and "blocked:export" in kinds and "blast:export" not in kinds
+    client.post("/tollbridge/action/withdrawal")  # its control is still off
+    assert "blast:withdrawal" in [e["kind"] for e in state.get(sid)["events"]]
+
+    client.post(f"/tollbridge/control/runbook?session={sid}")
+    page = client.get("/tollbridge/runbook")
+    assert "HOT_WALLET_KEY" not in page.text and "Secret removed" in page.text
+    kinds = [e["kind"] for e in state.get(sid)["events"]]
+    assert "blocked:runbook" in kinds and "blast:runbook" not in kinds
+    client.post(f"/tollbridge/control/runbook?session={sid}", data={"on": "0"})
+    assert state.get(sid)["controls"] == ["export"]
+
+
+def test_live_record_finding_on_a_fixed_path_counts_as_blocked(client):
+    drill = state.create_drill("J", "ffion")
+    state.update(drill["id"], controls=["mfa"])
+    main._record_finding(drill["id"], "mfa", "added a device")
+    main._record_finding(drill["id"], "export", "exported")
+    kinds = [e["kind"] for e in state.get(drill["id"])["events"]]
+    assert "blocked:mfa" in kinds and "blast:mfa" not in kinds and "blast:export" in kinds
+
+
+def test_stage_renders_the_fixed_act(client):
+    page = client.get("/stage").text
+    assert 'data-act="4"' in page and 'id="act4"' in page and 'id="f-withdrawal"' in page and 'id="g-withdrawal"' in page
+    assert "Defender" in page and "Re-test" in page and "<th>Fixed</th>" in page
 
 
 def test_holo_campaign_send_overrides_email(client):
@@ -249,6 +314,7 @@ def test_zendesk_ticket_follows_the_drill(client, monkeypatch):
     assert tag[1].endswith("/tickets/update_many.json?ids=42")
     assert tag[3] == {"ticket": {"additional_tags": ["pretext-breach"]}}
     assert coached[3]["ticket"]["status"] == "solved" and "Take-home test" in coached[3]["ticket"]["comment"]["body"]
+    assert _wait(_drill_threads_done)  # let the defender and re-test finish before the fixture's paths revert
 
 
 def test_holo_steps_are_read_from_session_events():
