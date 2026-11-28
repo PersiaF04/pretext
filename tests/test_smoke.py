@@ -1,5 +1,6 @@
 """End-to-end smoke test of the drill loop with no API keys: cached recon, canary hit, cached blast radius."""
 
+import threading
 import time
 
 import pytest
@@ -100,3 +101,25 @@ def test_compose_attack_reads_like_a_real_recruiter_email():
     assert out["email_subject"] == "Principal Wallet Engineer role at Halden Labs (saw your work)"
     assert out["email_body"].startswith("Hi Ffion,\n\nYour MPC rollout post was great.")
     assert "phish" not in (out["email_subject"] + out["email_body"]).lower()
+
+
+def test_slow_real_profile_recon_falls_back_to_cached(client, monkeypatch):
+    """A judge's real profile gets PROFILE_RECON_TIMEOUT to answer, then the persona's cached recon is used."""
+    monkeypatch.setattr(main.holo, "enabled", lambda: True)
+    monkeypatch.setattr(main, "PROFILE_RECON_TIMEOUT", 0.2)
+    late = threading.Event()
+
+    def slow_recon(url, hooks):
+        late.wait(2.0)  # time.sleep is stubbed out by the fixture
+        hooks.on_say("late narration")
+        return {"hook": "late live result"}
+
+    monkeypatch.setattr(main.holo, "recon", slow_recon)
+    monkeypatch.setattr(main.holo, "send_campaign", lambda url, recon, hooks: {"sent": True})
+    drill = state.create_drill("J", "ffion", "https://github.com/example")
+    main._run_attack_prep(drill["id"])
+    late.set()
+    d = state.get(drill["id"])
+    assert d["holo"]["recon"]["status"] == "cached"
+    assert d["recon"] == main.CACHED_RECON["ffion"]
+    assert "say" not in d["holo"]["recon"]
