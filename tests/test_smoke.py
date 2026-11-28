@@ -126,6 +126,44 @@ def test_compose_attack_reads_like_a_real_recruiter_email():
     assert "/halden" in hard["call_brief"] and "push back" in hard["call_brief"]
 
 
+def _drill(persona, status):
+    return {"persona": persona, "status": status, "recon": {"hook": "h"}, "events": [{"kind": "blast:runbook"}]}
+
+
+class _FakeThread:
+    started = []
+
+    def __init__(self, target, args, daemon):
+        self.args = args
+
+    def start(self):
+        _FakeThread.started.append(self.args)
+
+
+def test_memory_works_without_cognee(monkeypatch, tmp_path):
+    import sys
+
+    from app import integrations
+
+    monkeypatch.setattr(integrations, "MEMORY_FILE", tmp_path / "memory.json")
+    monkeypatch.setattr(integrations.threading, "Thread", _FakeThread)
+    monkeypatch.setitem(sys.modules, "cognee", None)  # not installed: import raises ImportError
+    monkeypatch.setenv("LLM_API_KEY", "k")
+    integrations.remember(_drill("ffion", "caught"))
+    integrations.remember(_drill("ffion", "passed"))
+    assert integrations.recall("ffion") == []
+    assert integrations.recall("other") == [
+        {"persona": "ffion", "outcome": "caught", "hook": "h", "bait": "take-home test", "weaknesses": ["runbook"]}
+    ]
+
+    monkeypatch.setitem(sys.modules, "cognee", object())  # installed, but no key: skipped
+    monkeypatch.delenv("LLM_API_KEY")
+    integrations.remember(_drill("ffion", "caught"))
+    assert _FakeThread.started == []
+
+    monkeypatch.setenv("LLM_API_KEY", "k")  # installed and keyed: stored in the background
+    integrations.remember(_drill("ffion", "caught"))
+    assert len(_FakeThread.started) == 1 and "ffion" in _FakeThread.started[0][1]
 def test_breach_alert_matches_incident_io_http_source(monkeypatch):
     """Payload for POST /v2/alert_events/http/{id}: https://docs.incident.io/api-reference/alert-events-v2/create"""
     from app import integrations
