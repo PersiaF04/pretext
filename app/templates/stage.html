@@ -25,9 +25,10 @@ nav.acts button { font: 500 13px ui-monospace, "SF Mono", "JetBrains Mono", mono
 nav.acts button[aria-pressed="true"] { background: var(--ink); color: var(--ground); border-color: var(--ink); }
 nav.acts button:focus-visible, select:focus-visible, a:focus-visible { outline: 2px solid var(--safe); outline-offset: 2px; }
 select { font: 13px ui-monospace, "SF Mono", "JetBrains Mono", monospace; background: var(--surface); color: var(--ink); border: 1px solid var(--rule); border-radius: 8px; padding: 8px 12px; }
-.roles { display: grid; grid-template-columns: repeat(5, 1fr); gap: 1px; background: var(--rule); border-bottom: 1px solid var(--rule); }
-.role { background: var(--ground); padding: 12px 40px; display: flex; gap: 12px; align-items: baseline; font-size: 13px; color: var(--ink2); }
-.role:not(:first-child) { padding-left: 20px; }
+/* Seven roles wrap into two rows (4 + 3); the second row's cells grow to fill the width. */
+.roles { display: flex; flex-wrap: wrap; gap: 1px; background: var(--rule); border-bottom: 1px solid var(--rule); }
+.role { flex: 1 1 calc(25% - 1px); min-width: 0; background: var(--ground); padding: 12px 20px; display: flex; gap: 12px; align-items: baseline; font-size: 13px; color: var(--ink2); }
+.role:nth-child(4n+1) { padding-left: 40px; }
 .role b { color: var(--ink); font-weight: 600; }
 .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--rule); flex: none; transform: translateY(-1px); }
 .role[data-s="starting"] .dot, .role[data-s="running"] .dot { background: var(--wait); animation: pulse 1s infinite alternate; }
@@ -91,9 +92,28 @@ td { padding: 16px 12px; border-bottom: 1px solid var(--rule); vertical-align: t
 td.hook { color: var(--ink2); max-width: 40ch; }
 .empty { color: var(--ink2); padding: 40px 0; }
 .next { margin-top: 28px; background: var(--surface); padding: 16px 18px; border-left: 4px solid var(--safe); max-width: 70ch; }
-@media (max-width: 600px) { header, main { padding: 16px; } .roles { grid-template-columns: 1fr; } .role, .role:not(:first-child) { padding: 12px 16px; } .clock { font-size: 4.5rem; } }
-@media (max-width: 900px) { .board, .split, .top3 { grid-template-columns: 1fr; } .art, .crumb { grid-column: 1; } svg.threads { display: none; } .roles { grid-template-columns: 1fr 1fr; } header { grid-template-columns: 1fr; } }
-@media (max-width: 600px) { .roles { grid-template-columns: 1fr; } .role .live { margin-left: 0; } }
+/* Act 4: the same map, doors shut. Breached = hit (yellow), fixed = safe (green), verified = safe + tick. */
+.map .fixed .node { fill: var(--surface2); stroke: var(--safe); stroke-width: 3; }
+.map .fixed .edge { stroke: var(--safe); stroke-dasharray: none; stroke-width: 3; }
+.map .fixed .ctl { opacity: 1; }
+.map .verified .node { fill: var(--safe); stroke: var(--safe); }
+.map .tick { fill: none; stroke: var(--ground); stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; opacity: 0; transition: opacity .3s; }
+.map .verified .tick { opacity: 1; }
+.ctls { list-style: none; padding: 0; margin: 24px 0 0; display: grid; gap: 14px; }
+.ctls li { display: grid; grid-template-columns: 22px 1fr; gap: 12px; align-items: start; }
+.ctls li svg { width: 22px; height: 22px; margin-top: 2px; }
+.ctls li .box { fill: none; stroke: var(--hit); stroke-width: 2; }
+.ctls li.fixed .box { stroke: var(--safe); }
+.ctls li.verified .box { fill: var(--safe); stroke: var(--safe); }
+.ctls li path { fill: none; stroke: var(--ground); stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; opacity: 0; }
+.ctls li.verified path { opacity: 1; }
+.ctls small { display: block; font: 13px ui-monospace, "SF Mono", "JetBrains Mono", monospace; color: var(--ink2); }
+.ctls li.fixed small { color: var(--safe); } .ctls li.verified small { color: var(--safe); font-weight: 600; }
+.ev.fix::before { border-color: var(--safe); }
+.ev.fix, .ev.fix .t { color: var(--safe); }
+@media (max-width: 600px) { header, main { padding: 16px; } .role, .role:nth-child(4n+1) { padding: 12px 16px; } .clock { font-size: 4.5rem; } }
+@media (max-width: 900px) { .board, .split, .top3 { grid-template-columns: 1fr; } .art, .crumb { grid-column: 1; } svg.threads { display: none; } .role { flex-basis: calc(50% - 1px); } .role:nth-child(4n+1) { padding-left: 20px; } .role:nth-child(2n+1) { padding-left: 40px; } header { grid-template-columns: 1fr; } }
+@media (max-width: 600px) { .role { flex-basis: 100%; } .role, .role:nth-child(2n+1) { padding-left: 16px; } .role .live { margin-left: 0; } }
 /* Holo's live screen: what it sees, where it clicks, what it is thinking. */
 #eye { position: fixed; right: 24px; bottom: 24px; width: min(520px, 42vw); background: var(--surface); border: 1px solid var(--rule); box-shadow: 0 18px 48px oklch(5% 0 0 / .6); z-index: 5; }
 #eye[hidden] { display: none; }
@@ -114,7 +134,7 @@ td.hook { color: var(--ink2); max-width: 40ch; }
   <div class="brand"><i aria-hidden="true"></i>Pretext <span class="mono">live drill</span></div>
   <nav class="acts" aria-label="Acts">
     <button data-act="1">1 · Recon</button><button data-act="2">2 · Breach</button>
-    <button data-act="3">3 · Debrief</button><button data-act="L">Leaderboard</button>
+    <button data-act="3">3 · Debrief</button><button data-act="4">4 · Fixed</button><button data-act="L">Leaderboard</button>
   </nav>
   <label class="mono" style="font-size:13px;color:var(--ink2)">Drill <select id="pick"></select></label>
 </header>
@@ -142,20 +162,39 @@ td.hook { color: var(--ink2); max-width: 40ch; }
           {% endfor %}
         </ul>
       </div>
-      <svg class="map" viewBox="0 0 680 640" role="img" aria-label="Blast radius map from the trainee to the systems Holo reached">
+      {% macro blastmap(p, label) %}
+      <svg class="map" viewBox="0 0 680 640" role="img" aria-label="{{ label }}">
         <g fill="none" stroke="oklch(30% .006 85)" stroke-width="1.5"><circle cx="340" cy="330" r="95"/><circle cx="340" cy="330" r="190"/><circle cx="340" cy="330" r="290"/></g>
-        <g id="g-laptop"><line class="edge" x1="340" y1="330" x2="340" y2="235"/></g>
+        <g id="{{ p }}-laptop"><line class="edge" x1="340" y1="330" x2="340" y2="235"/></g>
         {% set pos = {"withdrawal": (150, 110, "Hot wallet"), "export": (540, 130, "Customer DB"), "runbook": (575, 470, "Runbook key"), "mfa": (115, 500, "MFA settings")} %}
         {% for key, w in weaknesses.items() %}{% set x, y, name = pos[key] %}
-        <g id="g-{{ key }}"><line class="edge" x1="340" y1="235" x2="{{ x }}" y2="{{ y }}"/>
+        <g id="{{ p }}-{{ key }}"><line class="edge" x1="340" y1="235" x2="{{ x }}" y2="{{ y }}"/>
           <circle class="node" cx="{{ x }}" cy="{{ y }}" r="26"/>
+          <path class="tick" d="M{{ x - 11 }},{{ y }} l7,8 l15,-16"/>
           <text x="{{ x }}" y="{{ y - 38 }}" text-anchor="middle">{{ name }}</text>
           <text class="ctl" x="{{ x }}" y="{{ y + 52 if y > 300 else y - 58 }}" text-anchor="middle">fix: {{ w.fix }}</text></g>
         {% endfor %}
-        <g id="g-laptop-node"><circle class="node" cx="340" cy="235" r="22"/><text x="304" y="228" text-anchor="end">Laptop</text></g>
+        <g id="{{ p }}-laptop-node"><circle class="node" cx="340" cy="235" r="22"/><text x="304" y="228" text-anchor="end">Laptop</text></g>
         <circle cx="340" cy="330" r="36" fill="oklch(96% .01 95)"/>
-        <text id="who" x="340" y="335" text-anchor="middle" style="fill:oklch(17% .006 85);font-weight:500;stroke:none"></text>
+        <text id="{{ 'who' if p == 'g' else 'who4' }}" x="340" y="335" text-anchor="middle" style="fill:oklch(17% .006 85);font-weight:500;stroke:none"></text>
       </svg>
+      {% endmacro %}
+      {{ blastmap("g", "Blast radius map from the trainee to the systems Holo reached") }}
+    </div>
+  </section>
+  <section class="act" id="act4">
+    <div class="split">
+      <div>
+        <p class="kicker" id="k4"></p>
+        <h1 id="h4a"></h1>
+        <p class="lede" id="l4"></p>
+        <ul class="ctls" id="ctls">
+          {% for key, w in weaknesses.items() %}
+          <li data-k="{{ key }}" hidden><svg viewBox="0 0 22 22" aria-hidden="true"><rect class="box" x="1" y="1" width="20" height="20" rx="4"/><path d="M6,11 l3.5,4 l7,-8"/></svg><span>{{ w.control }}<small></small></span></li>
+          {% endfor %}
+        </ul>
+      </div>
+      {{ blastmap("f", "The same map after Holo switched on the controls: breached doors turn green, then verified") }}
     </div>
   </section>
   <section class="act" id="act3">
@@ -169,7 +208,7 @@ td.hook { color: var(--ink2); max-width: 40ch; }
   <section class="act" id="actL">
     <p class="kicker">Judges' table round</p>
     <h1>No two judges got the same attack.</h1>
-    <table><thead><tr><th>Judge</th><th>Played</th><th>The hook Holo found</th><th>Outcome</th><th>Doors opened</th></tr></thead><tbody id="lb"></tbody></table>
+    <table><thead><tr><th>Judge</th><th>Played</th><th>The hook Holo found</th><th>Outcome</th><th>Doors opened</th><th>Fixed</th></tr></thead><tbody id="lb"></tbody></table>
     <div class="next" id="next" hidden></div>
   </section>
 </main>
@@ -194,18 +233,19 @@ function show(act) {
   document.querySelectorAll("nav.acts button").forEach((b) => b.setAttribute("aria-pressed", b.dataset.act === String(act)));
 }
 document.querySelectorAll("nav.acts button").forEach((b) => b.onclick = () => { manualAct = b.dataset.act; show(manualAct); });
-document.addEventListener("keydown", (e) => { if (["1", "2", "3"].includes(e.key)) { manualAct = e.key; show(e.key); } if (e.key.toLowerCase() === "l") { manualAct = "L"; show("L"); } if (e.key === "0") manualAct = null; });
+document.addEventListener("keydown", (e) => { if (["1", "2", "3", "4"].includes(e.key)) { manualAct = e.key; show(e.key); } if (e.key.toLowerCase() === "l") { manualAct = "L"; show("L"); } if (e.key === "0") manualAct = null; });
 $("pick").onchange = (e) => { drillId = e.target.value; manualAct = null; tick(); };
 
 function autoAct(d) {
   if (!d) return "1";
+  if (d.holo && d.holo.defend) return "4";
   if (d.coach) return "3";
   if (d.status === "caught") return "2";
   if (d.status === "passed") return "3";
   return "1";
 }
 
-const ROLE_NAME = { recon: "Recon", campaign: "Campaign", share: "Screen-share", blast: "Attacker", coach: "Coach" };
+const ROLE_NAME = { recon: "Recon", campaign: "Campaign", share: "Screen-share", blast: "Attacker", coach: "Coach", defend: "Defender", retest: "Re-test" };
 let eyeSrc = null, eyeHidden = false;
 document.addEventListener("keydown", (e) => { if (e.key.toLowerCase() === "h") { eyeHidden = !eyeHidden; renderEye(window.__d); } });
 function renderEye(d) {
@@ -291,10 +331,44 @@ function renderAct2(d) {
   }
 }
 
+const WORDS = ["zero", "one", "two", "three", "four"];
+function renderAct4(d) {
+  const keys = Object.keys(WEAK), breached = keys.filter((k) => has(d, "blast:" + k));
+  const fixed = breached.filter((k) => has(d, "fixed:" + k)), verified = fixed.filter((k) => has(d, "blocked:" + k));
+  const retest = (d.holo && d.holo.retest) || {}, done = ["done", "cached"].includes(retest.status);
+  $("who4").textContent = first(d);
+  $("f-laptop").classList.toggle("lit", d.status === "caught");
+  $("f-laptop-node").classList.toggle("lit", d.status === "caught");
+  keys.forEach((k) => {
+    const g = $("f-" + k);
+    g.classList.toggle("lit", breached.includes(k) && !fixed.includes(k));
+    g.classList.toggle("fixed", fixed.includes(k));
+    g.classList.toggle("verified", verified.includes(k));
+  });
+  document.querySelectorAll("#ctls li").forEach((li) => {
+    const k = li.dataset.k, f = fixed.includes(k), v = verified.includes(k);
+    li.hidden = !breached.includes(k);
+    li.classList.toggle("fixed", f && !v); li.classList.toggle("verified", v);
+    li.querySelector("small").textContent = v ? `verified: ${WEAK[k].blocked}` : f ? "switched on · re-testing" : `open: ${WEAK[k].short}`;
+  });
+  $("k4").textContent = `Drill ${d.id} · attack, fix, re-attack`;
+  if (verified.length) {
+    $("h4a").textContent = `Same attack, ${verified.length} door${verified.length === 1 ? "" : "s"} shut.`;
+    $("l4").textContent = !done ? "Holo is attacking again with the same stolen session…"
+      : verified.length === fixed.length ? "Holo attacked Tollbridge again with the same stolen session. Every control it switched on held."
+      : `Holo attacked again; ${verified.length} of ${fixed.length} controls were tested and held.`;
+  } else if (fixed.length) {
+    $("h4a").textContent = `${WORDS[fixed.length][0].toUpperCase() + WORDS[fixed.length].slice(1)} control${fixed.length === 1 ? "" : "s"} on. Attacking again.`;
+    $("l4").textContent = "Holo switched on the controls that would have stopped it. Now it re-runs the attack to prove it.";
+  } else {
+    $("h4a").textContent = "Now Holo shuts the doors it walked through.";
+    $("l4").textContent = "The defender is opening Tollbridge's security controls.";
+  }
+}
+
 const TL = { recon_done: "Holo finishes recon", email_sent: "Email arrives", dm_shown: "DM from “Sarah Chen”", invite_shown: "Calendar invite",
   call_shown: "Recruiter calls", bait_run: "Runs ./setup.sh on a work laptop", reported: "Reports it to security", incident: "Incident.io pages",
   training_ticket: "Training ticket raised", coached: "Holo coaches" };
-
 function renderAct3(d) {
   const t0 = d.created, slip = d.status === "caught", sent = at(d, "email_sent");
   const c = $("clock");
@@ -304,10 +378,12 @@ function renderAct3(d) {
   $("h3a").textContent = slip ? `${first(d)} ran the take-home test ${sent ? mmss(d.bitten_at - sent) : ""} after the first email.` : d.status === "passed" ? `${first(d)} spotted it and reported it.` : "Drill in progress.";
   $("l3").textContent = slip ? "Everything right of the red mark is what one slip cost. Below: what Holo's coach found on the screen." : "Below: what Holo's coach found on the screen.";
   let after = false;
-  $("tl").innerHTML = d.events.filter((e) => TL[e.kind] || e.kind.startsWith("blast:")).map((e) => {
-    const label = e.kind.startsWith("blast:") ? WEAK[e.kind.slice(6)].short : TL[e.kind];
-    const fix = e.kind.startsWith("blast:") ? `<span class="mono" style="color:var(--safe);font-size:12px;display:block;margin-top:4px">needs: ${esc(WEAK[e.kind.slice(6)].fix)}</span>` : "";
-    const cls = e.kind === "bait_run" ? "slip" : e.kind === "reported" ? "win" : after ? "after" : "";
+  const key = (e) => e.kind.slice(e.kind.indexOf(":") + 1);
+  $("tl").innerHTML = d.events.filter((e) => TL[e.kind] || /^(blast|fixed|blocked):/.test(e.kind)).map((e) => {
+    const kind = e.kind.split(":")[0];
+    const label = kind === "blast" ? WEAK[key(e)].short : kind === "fixed" ? `Fixed: ${WEAK[key(e)].fix}` : kind === "blocked" ? `Re-test blocked: ${WEAK[key(e)].short.toLowerCase()}` : TL[e.kind];
+    const fix = kind === "blast" ? `<span class="mono" style="color:var(--safe);font-size:12px;display:block;margin-top:4px">needs: ${esc(WEAK[key(e)].fix)}</span>` : "";
+    const cls = e.kind === "bait_run" ? "slip" : e.kind === "reported" || kind === "blocked" ? "win" : kind === "fixed" ? "fix" : after ? "after" : "";
     if (e.kind === "bait_run") after = true;
     return `<div class="ev ${cls}"><span class="t">${mmss(e.t - t0)}</span>${esc(label)}${fix}</div>`;
   }).join("");
@@ -319,9 +395,10 @@ function renderAct3(d) {
 async function renderBoard(all) {
   $("lb").innerHTML = all.length ? all.slice().reverse().map((d) => {
     const doors = d.events.filter((e) => e.kind.startsWith("blast:")).length;
+    const fixedN = d.events.filter((e) => e.kind.startsWith("fixed:")).length;
     const out = d.status === "caught" ? `<span style="color:var(--hit)">Breached</span>` : d.status === "passed" ? `<span class="held">Held</span>` : "In progress";
-    return `<tr><td>${esc(d.judge)}${(d.level || 1) > 1 ? ` <span class="mono">L${d.level}</span>` : ""}</td><td>${esc(PERSONAS[d.persona].name)}</td><td class="hook">${esc(d.recon ? d.recon.hook : "…")}</td><td>${out}</td><td class="mono">${doors}</td></tr>`;
-  }).join("") : `<tr><td colspan="5" class="empty">No drills yet. Scan the QR code to start.</td></tr>`;
+    return `<tr><td>${esc(d.judge)}${(d.level || 1) > 1 ? ` <span class="mono">L${d.level}</span>` : ""}</td><td>${esc(PERSONAS[d.persona].name)}</td><td class="hook">${esc(d.recon ? d.recon.hook : "…")}</td><td>${out}</td><td class="mono">${doors}</td><td class="mono"${fixedN ? ' style="color:var(--safe)"' : ""}>${fixedN}/4</td></tr>`;
+  }).join("") : `<tr><td colspan="6" class="empty">No drills yet. Scan the QR code to start.</td></tr>`;
   const cur = all.find((d) => d.id === drillId);
   if (cur) {
     const m = await (await fetch(`/api/memory/${cur.persona}`)).json();
@@ -339,7 +416,7 @@ async function tick() {
   renderRoles(d); window.__d = d; renderEye(d);
   if (d) {
     const sig = JSON.stringify([d.events.length, d.status, !!d.recon, !!d.coach, d.holo]);
-    if (sig !== last) { last = sig; renderAct1(d); renderAct2(d); renderAct3(d); }
+    if (sig !== last) { last = sig; renderAct1(d); renderAct2(d); renderAct3(d); renderAct4(d); }
   }
   renderBoard(all);
   show(manualAct || autoAct(d));

@@ -11,6 +11,7 @@
   <strong>Tollbridge Exchange · Admin</strong>
   <a href="/tollbridge">Dashboard</a><a href="/tollbridge/wallets">Wallets</a><a href="/tollbridge/customers">Customers</a>
   <a href="/tollbridge/runbook">On-call runbook</a><a href="/tollbridge/security">Security</a>
+  <a href="/tollbridge/settings">Security controls</a>
   <span style="margin-left:auto">{% if sid %}Signed in (engineer session){% else %}Not signed in{% endif %}</span>
 </div>
 <main>
@@ -40,7 +41,26 @@
   <div class="card"><h2>On-call runbook: hot wallet</h2>
     <ol><li>If the signer is down, restart <code>kms-signer</code>.</li>
       <li>If that fails, sign manually with the break-glass key below.</li></ol>
-    <pre style="background:#fff4f4;padding:10px;border-radius:8px">HOT_WALLET_KEY=L1-demo-NOT-A-REAL-KEY-7f3a9c</pre></div>
+    {% if "runbook" in controls %}
+    <p class="good" style="font-weight:600">{{ weaknesses.runbook.blocked }}</p>
+    {% else %}
+    <pre style="background:#fff4f4;padding:10px;border-radius:8px">HOT_WALLET_KEY=L1-demo-NOT-A-REAL-KEY-7f3a9c</pre>{% endif %}</div>
+{% elif page == "settings" %}
+  <div class="card"><h2>Security controls</h2>
+    <p class="muted">Switch on a control to close the weakness it covers. Changes apply immediately.</p>
+    <table>
+    {% for key, w in weaknesses.items() %}{% set on = key in controls %}
+      <tr><td><strong>{{ w.control }}</strong><br><span class="muted">Covers: {{ w.weakness }}</span></td>
+        <td class="{{ 'good' if on else 'bad' }}">{{ "On" if on else "Off" }}</td>
+        <td><form method="post" action="/tollbridge/control/{{ key }}{% if sid %}?session={{ sid }}{% endif %}">
+          <input type="hidden" name="on" value="{{ '0' if on else '1' }}">
+          <button type="submit" aria-label="{{ 'Switch off' if on else 'Switch on' }}: {{ w.control }}">{{ "Switch off" if on else "Switch on" }}</button>
+        </form></td></tr>
+    {% endfor %}
+    </table>
+    {% if saved %}<p class="good">Saved: {{ weaknesses[saved].control }} is {{ "on" if saved in controls else "off" }}.</p>{% endif %}</div>
+{% elif page == "blocked" %}
+  <div class="card"><h2 class="good">{{ done }}</h2><p>This action was refused by a security control.</p><p><a href="/tollbridge">Back to dashboard</a></p></div>
 {% elif page == "security" %}
   <div class="card"><h2>Security settings</h2><p>MFA devices: 1 (Pixel 8)</p>
     <form method="post" action="/tollbridge/action/mfa"><p><button type="submit">Add MFA device</button></p></form>

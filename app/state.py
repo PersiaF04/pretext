@@ -38,6 +38,7 @@ def create_drill(judge: str, persona: str, profile_url: str | None = None, level
         "holo": {},  # role -> {"status": running|done|cached, "live": url}
         "campaign_sent": False,
         "coach": None,
+        "controls": [],  # Tollbridge security controls switched on for this drill (keys of WEAKNESSES)
     }
     with _lock:
         _drills[drill["id"]] = drill
@@ -62,12 +63,13 @@ def update(drill_id: str, **fields) -> None:
 
 
 def add_event(drill_id: str, kind: str, detail: str = "", prefer: bool = False) -> None:
-    """Append an event. Each blast weakness counts once; `prefer` replaces its detail (Holo's own evidence)."""
+    """Append an event. Each blast, fixed or blocked weakness counts once; `prefer` replaces its detail."""
     with _lock:
         drill = _drills.get(drill_id)
         if drill is None:
             return
-        existing = next((e for e in drill["events"] if e["kind"] == kind), None) if kind.startswith("blast:") else None
+        once = kind.startswith(("blast:", "fixed:", "blocked:"))
+        existing = next((e for e in drill["events"] if e["kind"] == kind), None) if once else None
         if existing is not None:
             if prefer and detail:
                 existing["detail"] = detail
