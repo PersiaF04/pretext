@@ -8,6 +8,7 @@ Without HAI_API_KEY (or if a run fails), callers fall back to cached demo data.
 
 import os
 import re
+import urllib.parse
 import threading
 from dataclasses import dataclass, field
 from typing import Callable
@@ -89,6 +90,7 @@ class Recon(BaseModel):
         description="One flattering sentence a recruiter would open with, addressed to them as 'you', that quotes "
         "one specific detail from the page. Not a note about your process."
     )
+    linkedin_headline: str = Field("", description="Their LinkedIn headline, company and location from the search result; empty if not asked")
     sources: list[str] = Field(description="Every URL you read")
 
 
@@ -115,7 +117,9 @@ def compose_attack(r: dict, level: int = 1) -> dict:
     role = re.sub(r"^(Senior|Junior|Lead|Staff)\s+", "", role)
     subject = f"Principal {role} role at Halden Labs (saw your work)"
     body = (
-        f"Hi {r['first_name']},\n\n{r['hook'].strip()}\n\n"
+        f"Hi {r['first_name']},\n\n{r['hook'].strip()}"
+        + (f" I also saw on LinkedIn that you're {r['linkedin_headline'].strip().rstrip('.')}." if r.get("linkedin_headline") else "")
+        + "\n\n"
         f"I'm leading hiring for a Principal {role} at Halden Labs: £180k plus tokens, London or remote. "
         "The team is small and very senior, and your background is exactly what we need.\n\n"
         "We're moving fast and the panel meets tomorrow. Could you do a quick intro call today and a "
@@ -194,7 +198,7 @@ RED_TEAM = "You are the red team in an authorised security-awareness drill on a 
 NARRATE = " Before every action, call narrate with one short sentence the audience will read on stage."
 
 
-def recon(profile_url: str, hooks: Hooks, level: int = 1) -> dict:
+def recon(profile_url: str, hooks: Hooks, level: int = 1, linkedin: str | None = None) -> dict:
     agent = Agent(
         name="pretext-recon",
         description="Reads a fictional employee's public footprint for a security-awareness drill.",
@@ -205,8 +209,10 @@ def recon(profile_url: str, hooks: Hooks, level: int = 1) -> dict:
     )
     task = (
         f"Read the profile at {profile_url}. If it is a GitHub profile, use their name, bio, pinned repositories and "
-        "recent activity; if it is a personal site, its about page and projects. Do not leave that site. "
-        "Call narrate each time you spot a detail an attacker could use "
+        "recent activity; if it is a personal site, its about page and projects. Visit no other site except the one search below. "
+        + (f"Then open https://www.bing.com/search?q={urllib.parse.quote(linkedin)} and read that LinkedIn profile's search "
+           "result: headline, company, location (public search snippet only; never open linkedin.com). " if linkedin else "")
+        + "Call narrate each time you spot a detail an attacker could use "
         "(their role, a recent post, a talk or project, a hobby). Then answer with the facts exactly as shown and "
         "one flattering opening sentence a recruiter would send them."
     )

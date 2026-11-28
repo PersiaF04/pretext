@@ -259,7 +259,8 @@ def _run_attack_prep(drill_id: str) -> None:
     state.add_event(drill_id, "recon_started", f"Holo is reading {target}")
     timeout = PROFILE_RECON_TIMEOUT if drill["profile_url"] else None
     level = drill.get("level", 1)
-    warm = _warm_fresh(drill["persona"]) if not drill["profile_url"] and level == 1 else None
+    linkedin = drill.get("linkedin_url")
+    warm = _warm_fresh(drill["persona"]) if not drill["profile_url"] and not linkedin and level == 1 else None
     if warm:  # Holo already read this persona's footprint in the last 30 minutes: reuse that live result
         roles = dict(state.get(drill_id).get("holo") or {})
         roles["recon"] = dict(warm["holo"])
@@ -267,10 +268,10 @@ def _run_attack_prep(drill_id: str) -> None:
         recon = dict(warm["recon"])
     else:
         recon = _holo_role(
-            drill_id, "recon", lambda h: holo.recon(target, h, level), lambda: _cached_recon(drill), timeout
+            drill_id, "recon", lambda h: holo.recon(target, h, level, linkedin), lambda: _cached_recon(drill), timeout or (90.0 if linkedin else None)
         )
         rec = (state.get(drill_id).get("holo") or {}).get("recon") or {}
-        if level == 1 and not drill["profile_url"] and rec.get("status") == "done":
+        if level == 1 and not drill["profile_url"] and not linkedin and rec.get("status") == "done":
             _warm[drill["persona"]] = {"t": time.time(), "recon": recon, "holo": dict(rec)}
     first = _trainee(state.get(drill_id))["name"].split()[0]
     if not drill["profile_url"]:  # Dare mode keeps the name Holo read on their own page

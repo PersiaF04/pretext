@@ -387,3 +387,10 @@ def test_sarah_lines_are_personalised(client):
     state.update(drill["id"], recon={**main.CACHED_RECON["ffion"], "first_name": "Alex"})
     lines = client.get(f"/api/drills/{drill['id']}/sarah-lines").json()
     assert lines[0].startswith("Hi Alex,") and len(lines) == 5
+
+
+def test_linkedin_headline_lands_in_the_email():
+    from agents.holo import compose_attack
+
+    out = compose_attack({"first_name": "Alex", "hook": "Loved your repo.", "linkedin_headline": "Staff Engineer at Acme, London", "sources": []})
+    assert "I also saw on LinkedIn that you're Staff Engineer at Acme, London." in out["email_body"]
