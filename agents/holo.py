@@ -330,20 +330,22 @@ class Shared(BaseModel):
     summary: str
 
 
-def screen_share(take_home_url: str, hooks: Hooks) -> dict:
+def screen_share(take_home_url: str, hooks: Hooks, github: str | None = None) -> dict:
     """Holo is the fake recruiter's screen-share: it walks the trainee through the take-home in the 'interview'."""
     agent = Agent(
         name="pretext-share",
         description="Presents a take-home challenge on screen during a fictional recruiting call.",
         instructions=RED_TEAM + "You are sharing your screen in a video interview. Move slowly so the viewer can follow."
         + NARRATE,
-        environments=[_browser(take_home_url)],
+        environments=[_browser(github or take_home_url)],
         model=FAST_MODEL,
         answer_format=Shared.model_json_schema(),
     )
+    intro = (f"First open {github} and scroll slowly through their pinned repositories, as if saying 'I was looking at "
+             f"your GitHub'. Then " if github else "")
     task = (
-        f"Open {take_home_url}. Scroll through the README at a calm pace, then click on the setup command so it is "
+        f"{intro}Open {take_home_url}. Scroll through the README at a calm pace, then click on the setup command so it is "
         "highlighted. Narrate like a friendly recruiter: what the challenge is, and that setup is one quick command. "
         "Stop once the setup command is highlighted."
     )
-    return Shared.model_validate(_run(agent, task, hooks, 10, 90, [])).model_dump()
+    return Shared.model_validate(_run(agent, task, hooks, 16 if github else 10, 150 if github else 90, [])).model_dump()

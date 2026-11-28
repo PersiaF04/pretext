@@ -302,23 +302,7 @@
           <div id="caption"></div>
         </div>
         <div class="tiles">
-          <div class="tile" id="sarahTile"><svg class="feed" viewBox="0 0 160 100" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-              <defs><filter id="bokeh" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation="2.6"/></filter></defs>
-              <g filter="url(#bokeh)"><rect width="160" height="100" fill="#d8cbb8"/><rect x="104" y="8" width="44" height="52" fill="#eef3f6"/><rect x="104" y="8" width="44" height="52" fill="none" stroke="#b9a88f" stroke-width="3"/>
-                <rect x="6" y="22" width="44" height="3" fill="#8a6f52"/><rect x="9" y="12" width="5" height="10" fill="#3f6b8a"/><rect x="15" y="14" width="4" height="8" fill="#b4553f"/><rect x="20" y="11" width="6" height="11" fill="#d1a64a"/><rect x="34" y="15" width="10" height="7" fill="#6c8a5a"/>
-                <rect x="6" y="44" width="44" height="3" fill="#8a6f52"/><rect x="10" y="35" width="9" height="9" fill="#a3876a"/><circle cx="135" cy="74" r="14" fill="#5f8a5a"/><circle cx="124" cy="66" r="9" fill="#78a26c"/><rect x="128" y="82" width="14" height="18" fill="#9a7b5d"/></g>
-              <g class="sc-body">
-                <path d="M44 100c2-17 14-24 36-24s34 7 36 24z" fill="#2f3e57"/><path d="M70 77l10 12 10-12z" fill="#f2f2f0"/>
-                <rect x="73" y="62" width="14" height="16" rx="5" fill="#d9a384"/>
-                <path d="M57 46c-2-22 10-33 23-33s26 10 23 33c-1 12 3 20 6 26-8 3-16 1-19-3l-20 0c-4 4-12 6-19 3 3-6 7-14 6-26z" fill="#3a2419"/>
-                <ellipse cx="80" cy="45" rx="15.5" ry="19" fill="#e5b293"/>
-                <path d="M64 42c1-14 8-21 17-21 9 0 15 6 16 15-8-1-16-5-20-11-3 7-8 13-13 17z" fill="#3a2419"/>
-                <path d="M70.5 40.5q3-1.6 6 0M83.5 40.5q3-1.6 6 0" stroke="#3a2419" stroke-width="1.1" fill="none" stroke-linecap="round"/>
-                <g class="sc-eyes"><ellipse cx="73.5" cy="45" rx="1.7" ry="1.9" fill="#2a1d17"/><ellipse cx="86.5" cy="45" rx="1.7" ry="1.9" fill="#2a1d17"/></g>
-                <path d="M80 46.5l-1.6 6.5h3" stroke="#c48c6e" stroke-width=".9" fill="none" stroke-linecap="round"/>
-                <ellipse cx="71" cy="53" rx="3" ry="1.6" fill="#e79a86" opacity=".45"/><ellipse cx="89" cy="53" rx="3" ry="1.6" fill="#e79a86" opacity=".45"/>
-                <ellipse class="sc-mouth" cx="80" cy="57.5" rx="3.6" ry="1.5" fill="#9b4a4a"/>
-              </g></svg><span class="nm">Sarah Chen <span class="pres" id="presTag" hidden>Presenting</span></span></div>
+          <div class="tile" id="sarahTile"><div class="av" style="background:#8a3b6b">SC</div><span class="nm">Sarah Chen · camera off (on the move) <span class="pres" id="presTag" hidden>Presenting</span></span></div>
           <div class="tile" id="meTile"><div class="av" style="background:#3b5b7a">{{ initials }}</div><video id="meVid" autoplay muted playsinline hidden></video><span class="nm">{{ first }} (you)<span id="camOff"> · camera off</span></span></div>
           <p id="voiceNote" style="margin:0;font-size:12px;color:#b3b9c2"></p>
           {% if elevenlabs_agent_id %}
@@ -335,8 +319,8 @@
                   agentId: "{{ elevenlabs_agent_id }}", dynamicVariables: vars,
                   onConnect: () => { $("voiceNote").textContent = "Audio connected · speak to Sarah"; },
                   onModeChange: ({ mode }) => { if (mode === "speaking") live = true; $("sarahTile").classList.toggle("speaking", mode === "speaking"); },
-                  onMessage: ({ message, source, role }) => { if (source === "ai" || role === "agent") showCC(message); },
-                  onDisconnect: () => { $("sarahTile").classList.remove("speaking"); if (live) $("voiceNote").textContent = "Sarah left the call"; else fallback(); },
+                  onMessage: ({ message, source, role }) => { if (source === "ai" || role === "agent") { showCC(message); if (/share my screen|sharing my screen|share my screen|let me (show|share)/i.test(message)) allowShare(); } },
+                  onDisconnect: () => { $("sarahTile").classList.remove("speaking"); if (live) { $("voiceNote").textContent = "Sarah left the call"; setTimeout(() => leaveCall(), 2500); } else fallback(); },
                   onError: () => fallback(),
                 });
                 if (window.micMuted) convo.setMicMuted?.(true);
@@ -573,7 +557,7 @@ function joinCall() {
   if (REVIEW || joined) return;
   joined = true; $("call").style.display = "none"; $("b-meet").textContent = "";
   logEvent("call_shown");
-  focusWin("wMeet"); loadShare("0"); startCam();
+  focusWin("wMeet"); startCam(); setTimeout(allowShare, 60000);
   if (window.startVoice && window.voiceVars) window.startVoice(window.voiceVars);
   const start = Date.now();
   setInterval(() => { const s = Math.floor((Date.now() - start) / 1000); $("timer").textContent = `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`; }, 1000);
@@ -612,8 +596,10 @@ function layoutStage() {
   if (!sharing && !onStage) document.querySelector(".stage").appendChild(t);
   $("presLbl").hidden = $("presTag").hidden = !sharing;
 }
+window.shareOK = false;
+function allowShare() { if (!window.shareOK) { window.shareOK = true; loadShare(Date.now()); } }
 function loadShare(v) { $("share").src = `/api/drills/${id}/screen?role=share&v=${encodeURIComponent(v)}`; }
-$("share").onload = () => { $("share").hidden = false; layoutStage(); };
+$("share").onload = () => { if (!window.shareOK) return; $("share").hidden = false; layoutStage(); };
 $("share").onerror = () => { $("share").hidden = true; $("marker").style.display = "none"; layoutStage(); };
 layoutStage();
 function showShare(step) {

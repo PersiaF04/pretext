@@ -26,7 +26,7 @@ PROMPT = (
     "two sentences."
 )
 
-FIRST_MESSAGE = "Hi {{first_name}}, it's Sarah from Halden Labs. Did you get a chance to see my email? Have you got two minutes?"
+FIRST_MESSAGE = "Hi {{first_name}}, it's Sarah from Halden Labs. Sorry, I'm on the move so my camera's off. Did you get a chance to see my email?"
 
 
 def main() -> int:
