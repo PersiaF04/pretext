@@ -42,3 +42,15 @@ Stage on the projector at `/stage`, one judge's drill picked. Keys: `1` Recon, `
 - **ElevenLabs widget fails to load:** read the call brief aloud from Act 1 and carry on.
 - **Incident.io unreachable:** the stage still logs the incident and ticket events; show those.
 - **Everything fails:** walk through a finished drill from earlier with keys `1`, `2`, `3`, `L`.
+
+## Final build: updated beats (use these on stage)
+
+1. **Hook (15 s):** "Attackers don't hack code. They hack people. This month a fake job interview cost Binance about $6 billion."
+2. **Dare mode (the shocker):** ask one judge for their GitHub (and LinkedIn). Put `/split/<id>` on the big screen: their desktop on the left, Holo's side on the right.
+3. **Recon:** Holo reads *their* GitHub live; the email that lands quotes their own work, and mentions their LinkedIn headline.
+4. **The call:** "Sarah" (ElevenLabs, camera off, on the move) chats, then shares her screen: it's Holo, opening the judge's GitHub, then the take-home repo.
+5. **The slip:** they run the setup script. The trainee score drops; the blast map lights up; Incident.io pages the security team.
+6. **The turn (act 4):** Holo the defender switches on the four controls, then attacks again: "Same attack, 4 doors shut." Verified, not claimed.
+7. **Close:** leaderboard (L): no two people got the same attack. "Your customers' funds are only as safe as your most rushed engineer."
+
+Fallbacks: if Holo or the venue Wi-Fi is slow, cached runs replay on the same screens; if ElevenLabs' live call fails, Sarah speaks her scripted lines in the same voice.
