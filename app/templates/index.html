@@ -5,6 +5,9 @@
 {% include "_dark_head.html" %}
 <style>
 .top { display: grid; grid-template-columns: 5fr 6fr; gap: 56px; align-items: center; }
+.scen { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 28px; padding: 0; font: 12px ui-monospace, "SF Mono", "JetBrains Mono", monospace; }
+.scen span { border: 1px solid var(--rule); padding: 6px 10px; color: var(--ink2); }
+.scen .on { border-color: var(--hit); color: var(--hit); }
 .top h1 { font-size: clamp(2.4rem, 3.8vw, 3.6rem); }
 .cam { margin: 0; background: var(--surface); border: 1px solid var(--rule); box-shadow: 0 24px 60px oklch(5% 0 0 / .5); }
 .cam figcaption { display: flex; gap: 10px; align-items: center; padding: 10px 14px; border-bottom: 1px solid var(--rule); font: 13px ui-monospace, "SF Mono", "JetBrains Mono", monospace; color: var(--ink2); }
@@ -56,8 +59,9 @@ footer ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: w
   <div class="top">
     <div>
       <p class="kicker">Pretext · live drill</p>
-      <h1>The Binance attack, rehearsed before it happens to you.</h1>
-      <p class="lede">About $6 billion walked out of Binance this month through a fake job interview. Holo, H Company's computer-use agent, re-enacts it against you, safely.</p>
+      <h1>Attackers don't hack code. They hack people.</h1>
+      <p class="lede">This month a fake job interview cost Binance about $6 billion. Pretext uses Holo, H Company's computer-use agent, to run that kind of attack on your team first, safely, and no two drills are the same.</p>
+      <p class="scen"><span class="on">Recruiter pretext · live</span><span>Support-desk takeover · next</span><span>Fake IT helpdesk · next</span><span>Deepfake executive · next</span></p>
       <div class="acts"><a class="btn solid" href="/join">Start a drill</a><a class="btn line" href="/stage">Open the stage</a></div>
       <p class="tag" style="margin-top:24px">ElevenLabs speaks. Holo acts. Incident.io responds. Cognee remembers.</p>
     </div>
