@@ -297,3 +297,11 @@ def test_prewarmed_recon_is_reused_without_a_new_holo_session(client, monkeypatc
     main._run_attack_prep(drill["id"])
     d = state.get(drill["id"])
     assert d["recon"]["hook"] == "warm hook" and d["holo"]["recon"]["status"] == "done" and d["campaign_sent"]
+
+
+def test_compose_attack_handles_a_sparse_github_profile():
+    from agents.holo import compose_attack
+
+    out = compose_attack({"first_name": "Alex", "hook": "Your pretext-detector repo is clever.", "sources": ["https://github.com/alex"]})
+    assert out["email_body"].startswith("Hi Alex,") and "Principal Engineer" in out["email_subject"]
+    assert "Small talk about ." not in out["call_brief"]
