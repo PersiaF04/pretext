@@ -273,7 +273,7 @@ def test_holo_screen_404_without_a_live_frame(client):
 
 def test_joining_the_call_starts_holos_screen_share(client):
     drill = state.create_drill("J", "ffion")
-    assert client.post(f"/api/drills/{drill['id']}/event/call_shown").json() == {"ok": True}
+    assert client.post(f"/api/drills/{drill['id']}/event/invite_shown").json() == {"ok": True}
     assert _wait(lambda: (state.get(drill["id"])["holo"].get("share") or {}).get("status") == "cached")
 
 
