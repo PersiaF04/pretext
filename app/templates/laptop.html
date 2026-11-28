@@ -122,8 +122,10 @@ async function nextDrill() {
   if (r.ok) location.href = `/laptop/${(await r.json()).id}`;
 }
 
+let verdictShown = false;
 function showVerdict(d) {
   const v = $("verdict"); v.style.display = "block";
+  if (!verdictShown) { verdictShown = true; setTimeout(() => v.scrollIntoView({ behavior: "smooth", block: "center" }), 50); }
   v.innerHTML = d.status === "passed"
     ? `<h3 class="good">You held the line.</h3><p>You reported the recruiter before running anything. Your next drill will be harder.</p><button class="primary" onclick="nextDrill()">Take the next drill</button> <a class="btn" href="/scorecard?drill=${id}">See your scorecard</a>`
     : `<h3 class="bad">You were breached.</h3><p>Holo is now using your access on Tollbridge Exchange. Watch the scorecard fill in.</p><a class="btn danger" href="/scorecard?drill=${id}">Watch the blast radius</a>`;

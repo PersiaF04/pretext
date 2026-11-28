@@ -11,15 +11,20 @@
 <p align="center"><strong>ElevenLabs speaks. Holo acts. Incident.io responds. Cognee remembers.</strong><br>
 Social-engineering drills that feel real, so your team meets the Binance attack before attackers do.</p>
 
-## Try it live
+## Try it live (2 minutes, two browser tabs)
 
-| | Link |
-| --- | --- |
-| Start a drill (judges) | **https://transcript-missed-audio-long.trycloudflare.com/join** |
-| Stage view (big screen) | https://transcript-missed-audio-long.trycloudflare.com/stage |
-| Simulated world | https://transcript-missed-audio-long.trycloudflare.com/ |
+You play a Tollbridge Exchange employee. Holo, H Company's computer-use agent, plays the attacker. Live on 28 Nov 2026 from the team's laptop through a Cloudflare tunnel, with real Holo sessions.
 
-Live during the Computer Use Agents Hackathon (London, 28 Nov 2026), served from the team's laptop through a Cloudflare tunnel with real Holo sessions. If the link is down, run it yourself (below): without keys it replays recorded Holo runs.
+1. **Open the stage in one tab:** [https://transcript-missed-audio-long.trycloudflare.com/stage](https://transcript-missed-audio-long.trycloudflare.com/stage). This is the big-screen view the room watches. The strip at the top shows Holo's four jobs and what Holo says it is doing, live.
+2. **Start your drill in another tab:** [https://transcript-missed-audio-long.trycloudflare.com/join](https://transcript-missed-audio-long.trycloudflare.com/join). Type your name, pick who to play (e.g. Ffion Baptiste, Senior Wallet Engineer) and press **Start my workday**. You land in your work inbox.
+3. **Wait about a minute.** Holo is reading your persona's public profile and sending you a recruiter email from its own webmail. The stage's *Recon* act threads each line of the email back to the post it came from.
+4. **Your inbox fills up:** the email, then a DM, a calendar invite, and a call from "Sarah Chen, Halden Labs".
+5. **Choose:** click **Run ./setup.sh** (take the bait) or **Report to security** (hold the line).
+   - Took the bait: the stage switches to *Breach*. Holo uses your session on the fake exchange and the blast map lights up as each door opens. Then *Debrief* shows your time to breach, the timeline and Holo's coaching.
+   - Held the line: you can **Take the next drill**, a harder one.
+6. Press **L** on the stage for the leaderboard: every person, the different attack each one got, and the outcome.
+
+Other pages: [https://transcript-missed-audio-long.trycloudflare.com/qr](https://transcript-missed-audio-long.trycloudflare.com/qr) (QR code to join) and [https://transcript-missed-audio-long.trycloudflare.com/](https://transcript-missed-audio-long.trycloudflare.com/) (the fictional people and companies Holo reads). Everything is fictional and nothing touches real systems. If the link is down, run it yourself (below): without keys it replays recorded Holo runs.
 
 ## At a glance
 
