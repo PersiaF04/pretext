@@ -65,6 +65,19 @@ def test_holo_campaign_send_overrides_email(client):
     assert d["campaign_sent"] and d["recon"]["email_subject"] == "New subject"
 
 
+def test_holding_escalates_to_a_harder_level_2_drill(client):
+    drill = state.create_drill("J", "ffion")
+    assert client.post(f"/api/drills/{drill['id']}/next").status_code == 400  # not held yet
+    client.post(f"/api/drills/{drill['id']}/report")
+    nxt_id = client.post(f"/api/drills/{drill['id']}/next").json()["id"]
+    assert _wait(lambda: state.get(nxt_id)["campaign_sent"])
+    nxt = state.get(nxt_id)
+    assert (nxt["judge"], nxt["persona"], nxt["level"]) == ("J", "ffion", 2)
+    assert "Priya Raman" in nxt["recon"]["email_body"] and "verify" in nxt["recon"]["call_brief"]
+    assert {d["id"] for d in client.get("/api/drills").json()} == {drill["id"], nxt_id}
+    assert _wait(lambda: state.get(drill["id"])["coach"] is not None)  # let the coach thread finish
+
+
 def test_reporting_passes_and_canary_after_pass_is_ignored(client):
     drill = state.create_drill("J", "marcus")
     assert client.post(f"/api/drills/{drill['id']}/report").json() == {"status": "passed"}
@@ -108,6 +121,9 @@ def test_compose_attack_reads_like_a_real_recruiter_email():
     assert out["email_subject"] == "Principal Wallet Engineer role at Halden Labs (saw your work)"
     assert out["email_body"].startswith("Hi Ffion,\n\nYour MPC rollout post was great.")
     assert "phish" not in (out["email_subject"] + out["email_body"]).lower()
+    hard = compose_attack(out, level=2)
+    assert hard["email_body"].startswith("Hi Ffion,\n\nPriya Raman suggested") and "kms-signer-rs" in hard["email_body"]
+    assert "/halden" in hard["call_brief"] and "push back" in hard["call_brief"]
 
 
 def test_breach_alert_matches_incident_io_http_source(monkeypatch):
@@ -139,7 +155,7 @@ def test_slow_real_profile_recon_falls_back_to_cached(client, monkeypatch):
     monkeypatch.setattr(main, "PROFILE_RECON_TIMEOUT", 0.2)
     late = threading.Event()
 
-    def slow_recon(url, hooks):
+    def slow_recon(url, hooks, level=1):
         late.wait(2.0)  # time.sleep is stubbed out by the fixture
         hooks.on_say("late narration")
         return {"hook": "late live result"}

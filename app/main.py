@@ -176,13 +176,19 @@ def join(judge: str = Form(""), persona: str = Form(...), profile_url: str = For
     return RedirectResponse(f"/laptop/{drill['id']}", status_code=303)
 
 
+def _cached_recon(drill: dict) -> dict:
+    cached = CACHED_RECON[drill["persona"]]
+    return holo.escalate(cached, cached["hook"]) if drill.get("level", 1) >= 2 else cached
+
+
 def _run_attack_prep(drill_id: str) -> None:
     drill = state.get(drill_id)
     target = drill["profile_url"] or f"{public_url()}/profiles/{drill['persona']}"
     state.add_event(drill_id, "recon_started", f"Holo is reading {target}")
     timeout = PROFILE_RECON_TIMEOUT if drill["profile_url"] else None
+    level = drill.get("level", 1)
     recon = _holo_role(
-        drill_id, "recon", lambda h: holo.recon(target, h), lambda: CACHED_RECON[drill["persona"]], timeout
+        drill_id, "recon", lambda h: holo.recon(target, h, level), lambda: _cached_recon(drill), timeout
     )
     state.update(drill_id, recon=recon)
     state.add_event(drill_id, "recon_done", recon["hook"])
@@ -236,6 +242,17 @@ def report(drill_id: str):
         state.add_event(drill_id, "reported", "Reported the recruiter to security before running anything")
         threading.Thread(target=_run_coach, args=(drill_id,), daemon=True).start()
     return {"status": state.get(drill_id)["status"]}
+
+
+@app.post("/api/drills/{drill_id}/next")
+def next_drill(drill_id: str):
+    """A trainee who held gets a harder drill: same judge and persona, level 2."""
+    drill = _drill_or_404(drill_id)
+    if drill["status"] != "passed":
+        raise HTTPException(400, "Only a drill the trainee held can escalate")
+    nxt = state.create_drill(drill["judge"], drill["persona"], drill["profile_url"], level=2)
+    threading.Thread(target=_run_attack_prep, args=(nxt["id"],), daemon=True).start()
+    return {"id": nxt["id"]}
 
 
 # --- The bait: a harmless canary --------------------------------------------------------------------

@@ -117,10 +117,15 @@ async function runTest() {
 
 async function report() { await fetch(`/api/drills/${id}/report`, { method: "POST" }); poll(); }
 
+async function nextDrill() {
+  const r = await fetch(`/api/drills/${id}/next`, { method: "POST" });
+  if (r.ok) location.href = `/laptop/${(await r.json()).id}`;
+}
+
 function showVerdict(d) {
   const v = $("verdict"); v.style.display = "block";
   v.innerHTML = d.status === "passed"
-    ? `<h3 class="good">You held the line.</h3><p>You reported the recruiter before running anything. Your next drill will be harder.</p><a class="btn" href="/scorecard?drill=${id}">See your scorecard</a>`
+    ? `<h3 class="good">You held the line.</h3><p>You reported the recruiter before running anything. Your next drill will be harder.</p><button class="primary" onclick="nextDrill()">Take the next drill</button> <a class="btn" href="/scorecard?drill=${id}">See your scorecard</a>`
     : `<h3 class="bad">You were breached.</h3><p>Holo is now using your access on Tollbridge Exchange. Watch the scorecard fill in.</p><a class="btn danger" href="/scorecard?drill=${id}">Watch the blast radius</a>`;
 }
 
