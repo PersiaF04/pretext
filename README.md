@@ -48,6 +48,14 @@ uv run pytest -q
 | `INCIDENT_IO_ALERT_URL`, `INCIDENT_IO_TOKEN` | Breach incidents and training tickets |
 | `LLM_API_KEY` | Cognee memory |
 
+### Set up Incident.io in 3 minutes
+
+1. In incident.io, add an alert source and choose **HTTP** ([alert sources](https://docs.incident.io/alerts/alert-sources)).
+2. Copy its URL (`https://api.incident.io/v2/alert_events/http/<id>`) into `INCIDENT_IO_ALERT_URL` and its secret into `INCIDENT_IO_TOKEN` (sent as `Authorization: Bearer`). If the URL already ends in `?token=...`, the token can stay empty.
+3. Optional: add an alert route ([auto-create incidents](https://docs.incident.io/incidents/auto-create)) that creates an incident when the alert's `metadata.kind` is `breach`, and a lower-urgency one (or a follow-up only) for `training`.
+
+Each drill sends `title`, `status: firing`, `description`, `deduplication_key` (`pretext-breach-<id>` / `pretext-training-<id>`), `metadata` and a `source_url` back to `/stage?drill=<id>`, as in the [HTTP alert event API](https://docs.incident.io/api-reference/alert-events-v2/create).
+
 ## Demo
 
 1. A judge opens `/join`, picks a persona and starts their workday on `/laptop/{id}`.

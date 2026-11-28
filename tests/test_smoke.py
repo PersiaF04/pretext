@@ -100,3 +100,27 @@ def test_compose_attack_reads_like_a_real_recruiter_email():
     assert out["email_subject"] == "Principal Wallet Engineer role at Halden Labs (saw your work)"
     assert out["email_body"].startswith("Hi Ffion,\n\nYour MPC rollout post was great.")
     assert "phish" not in (out["email_subject"] + out["email_body"]).lower()
+
+
+def test_breach_alert_matches_incident_io_http_source(monkeypatch):
+    """Payload for POST /v2/alert_events/http/{id}: https://docs.incident.io/api-reference/alert-events-v2/create"""
+    from app import integrations
+
+    url = "https://api.incident.io/v2/alert_events/http/01ABC"
+    monkeypatch.setenv("INCIDENT_IO_ALERT_URL", url)
+    monkeypatch.setenv("INCIDENT_IO_TOKEN", "secret")
+    monkeypatch.setenv("PUBLIC_URL", "https://demo.trycloudflare.com/")
+    calls = []
+
+    def fake_post(u, headers, json, timeout):
+        calls.append((u, headers, json))
+        return integrations.httpx.Response(202, request=integrations.httpx.Request("POST", u))
+
+    monkeypatch.setattr(integrations.httpx, "post", fake_post)
+    integrations.fire_breach_incident({"id": "d1", "persona": "ffion", "judge": "J"})
+    ((u, headers, body),) = calls
+    assert u == url and headers == {"Authorization": "Bearer secret"}
+    assert set(body) == {"title", "status", "description", "deduplication_key", "metadata", "source_url"}
+    assert body["status"] == "firing" and body["deduplication_key"] == "pretext-breach-d1"
+    assert body["source_url"] == "https://demo.trycloudflare.com/stage?drill=d1"
+    assert body["metadata"]["kind"] == "breach"
