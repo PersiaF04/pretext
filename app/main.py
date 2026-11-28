@@ -147,6 +147,13 @@ def halden(request: Request):
     return _render(request, "halden.html")
 
 
+@app.get("/halden/take-home/{drill_id}", response_class=HTMLResponse)
+def take_home(request: Request, drill_id: str, embed: int = 0):
+    """The bait repo page. Inside the laptop's browser window, Run hands off to the laptop's terminal."""
+    drill = _drill_or_404(drill_id)
+    return _render(request, "take_home.html", drill=drill, p=PERSONAS[drill["persona"]], embed=bool(embed))
+
+
 # --- The attacker's webmail (Holo sends the campaign from here) -------------------------------------
 
 
