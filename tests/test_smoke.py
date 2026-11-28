@@ -11,7 +11,8 @@ from app import main, state
 
 @pytest.fixture()
 def client(monkeypatch, tmp_path):
-    monkeypatch.delenv("HAI_API_KEY", raising=False)
+    for key in ("HAI_API_KEY", "ZENDESK_SUBDOMAIN", "ZENDESK_EMAIL", "ZENDESK_API_TOKEN"):
+        monkeypatch.delenv(key, raising=False)
     monkeypatch.setattr(state, "DATA", tmp_path)
     monkeypatch.setattr(state, "STATE_FILE", tmp_path / "state.json")
     monkeypatch.setattr(main.integrations, "MEMORY_FILE", tmp_path / "memory.json")
@@ -207,3 +208,41 @@ def test_slow_real_profile_recon_falls_back_to_cached(client, monkeypatch):
     assert d["holo"]["recon"]["status"] == "cached"
     assert d["recon"] == main.CACHED_RECON["ffion"]
     assert d["holo"]["recon"]["say"] == main.CACHED_RECON["ffion"]["hook"]  # the closing line, never the late narration
+
+
+def test_zendesk_ticket_follows_the_drill(client, monkeypatch):
+    """Ticket API: https://developer.zendesk.com/api-reference/ticketing/tickets/tickets/"""
+    calls = []
+
+    def fake_request(method, url, auth, json, timeout):
+        calls.append((method, url, auth, json))
+        return main.integrations.httpx.Response(201, json={"ticket": {"id": 42}}, request=main.integrations.httpx.Request(method, url))
+
+    monkeypatch.setattr(main.integrations.httpx, "request", fake_request)
+    monkeypatch.setattr(main.integrations, "_spawn", lambda job, *args: job(*args))
+    drill = state.create_drill("J", "ffion")
+    main._mark_sent(drill["id"], "sent")
+    assert calls == []  # no env: no-op
+
+    for key, value in {"ZENDESK_SUBDOMAIN": "acme", "ZENDESK_EMAIL": "a@b.c", "ZENDESK_API_TOKEN": "tok"}.items():
+        monkeypatch.setenv(key, value)
+    monkeypatch.setenv("PUBLIC_URL", "https://demo.example")
+    drill = state.create_drill("J", "ffion")
+    state.update(drill["id"], recon=main.CACHED_RECON["ffion"])
+    main._mark_sent(drill["id"], "sent")
+    ((method, url, auth, body),) = calls
+    assert (method, url, auth) == ("POST", "https://acme.zendesk.com/api/v2/tickets.json", ("a@b.c/token", "tok"))
+    ticket = body["ticket"]
+    assert ticket["subject"] == "[Drill] Recruiter pretext targeting Ffion Baptiste"
+    assert ticket["tags"] == ["pretext", "pretext-drill"] and ticket["comment"]["public"] is False
+    assert f"https://demo.example/stage?drill={drill['id']}" in ticket["comment"]["body"]
+    assert state.get(drill["id"])["zendesk_ticket"] == 42
+
+    client.post(f"/canary/hit/{drill['id']}")
+    assert _wait(lambda: len(calls) == 4)  # breach note, breach tag, coaching note
+    note, tag, coached = calls[1:]
+    assert note[:2] == ("PUT", "https://acme.zendesk.com/api/v2/tickets/42.json") and note[3]["ticket"]["status"] == "pending"
+    assert note[3]["ticket"]["comment"]["public"] is False
+    assert tag[1].endswith("/tickets/update_many.json?ids=42")
+    assert tag[3] == {"ticket": {"additional_tags": ["pretext-breach"]}}
+    assert coached[3]["ticket"]["status"] == "solved" and "Take-home test" in coached[3]["ticket"]["comment"]["body"]

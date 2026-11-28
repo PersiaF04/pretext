@@ -22,6 +22,10 @@ systems:
     name: Incident.io
     external: true
     description: Breach incidents and training tickets via an HTTP alert source.
+  - id: zendesk
+    name: Zendesk
+    external: true
+    description: One internal ticket per drill, updated on breach, report and coaching.
   - id: cognee
     name: Cognee
     external: true
@@ -59,4 +63,4 @@ flows:
   - name: bite
     steps: [trainee -> canary, canary -> incidentio, canary -> h_agents, h_agents -> tollbridge, tollbridge -> store]
   - name: learn
-    steps: [store -> scorecard, pretext -> incidentio, incidentio -> training_team, pretext -> cognee]
+    steps: [store -> scorecard, pretext -> incidentio, incidentio -> training_team, pretext -> cognee, pretext -> zendesk]

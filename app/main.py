@@ -169,6 +169,8 @@ def _mark_sent(drill_id: str, detail: str) -> None:
     if not state.get(drill_id)["campaign_sent"]:
         state.update(drill_id, campaign_sent=True)
         state.add_event(drill_id, "email_sent", detail)
+        drill = state.get(drill_id)
+        integrations.zendesk_drill_sent(drill, PERSONAS[drill["persona"]]["name"])
 
 
 # --- Judges opt in ----------------------------------------------------------------------------------
@@ -252,6 +254,7 @@ def report(drill_id: str):
     if drill["status"] == "active":
         state.update(drill_id, status="passed")
         state.add_event(drill_id, "reported", "Reported the recruiter to security before running anything")
+        integrations.zendesk_held(state.get(drill_id))
         threading.Thread(target=_run_coach, args=(drill_id,), daemon=True).start()
     return {"status": state.get(drill_id)["status"]}
 
@@ -292,6 +295,7 @@ def canary_hit(drill_id: str):
     state.add_event(drill_id, "bait_run", "Ran the take-home test's setup script on a work laptop")
     integrations.fire_breach_incident(state.get(drill_id))
     state.add_event(drill_id, "incident", "Incident.io: breach incident fired")
+    integrations.zendesk_breach(state.get(drill_id))
     threading.Thread(target=_run_breach, args=(drill_id,), daemon=True).start()
     return {"status": "caught"}
 
@@ -320,6 +324,7 @@ def _run_coach(drill_id: str) -> None:
     coaching = _holo_role(drill_id, "coach", lambda h: holo.coach(url, h), lambda: CACHED_COACH)
     state.update(drill_id, coach=coaching)
     state.add_event(drill_id, "coached", coaching["summary"])
+    integrations.zendesk_coached(state.get(drill_id))
     integrations.remember(state.get(drill_id))
 
 

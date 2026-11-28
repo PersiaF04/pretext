@@ -33,7 +33,7 @@ Pretext re-enacts the attack, safely:
 2. **The campaign builds trust:** email, DM, calendar invite, then the **ElevenLabs** recruiter's call, in the browser.
 3. **The bait** is a take-home `setup.sh` that only reports that it ran.
 4. **Holo explores the blast radius** with the stolen session on Tollbridge Exchange, a fictional admin panel with planted weaknesses.
-5. **Incident.io** fires a breach incident and a training ticket on what to work on.
+5. **Incident.io** fires a breach incident and a training ticket on what to work on; **Zendesk** keeps one internal ticket per drill, from send to coaching.
 6. **Cognee remembers** which attacks worked, so the next drill reuses and tweaks a proven one, unique to each person.
 
 Everything in the simulated world is fictional.
@@ -55,6 +55,7 @@ uv run pytest -q
 | `HAI_API_KEY` | Live Holo recon and blast radius ([get a key](https://platform.hcompany.ai/settings/api-keys)) |
 | `ELEVENLABS_AGENT_ID` | The recruiter call pop-up |
 | `INCIDENT_IO_ALERT_URL`, `INCIDENT_IO_TOKEN` | Breach incidents and training tickets |
+| `ZENDESK_SUBDOMAIN`, `ZENDESK_EMAIL`, `ZENDESK_API_TOKEN` | One Zendesk ticket per drill |
 | `LLM_API_KEY` | Cognee memory |
 
 ### Set up Incident.io in 3 minutes
@@ -64,6 +65,15 @@ uv run pytest -q
 3. Optional: add an alert route ([auto-create incidents](https://docs.incident.io/incidents/auto-create)) that creates an incident when the alert's `metadata.kind` is `breach`, and a lower-urgency one (or a follow-up only) for `training`.
 
 Each drill sends `title`, `status: firing`, `description`, `deduplication_key` (`pretext-breach-<id>` / `pretext-training-<id>`), `metadata` and a `source_url` back to `/stage?drill=<id>`, as in the [HTTP alert event API](https://docs.incident.io/api-reference/alert-events-v2/create).
+
+### Set up Zendesk in 3 minutes
+
+1. Start a [14-day free trial](https://www.zendesk.com/register/) (no card) and note your subdomain (`<subdomain>.zendesk.com`).
+2. In Admin Center, [turn on API token access and create a token](https://support.zendesk.com/hc/en-us/articles/8662004958746).
+3. Fill `ZENDESK_SUBDOMAIN`, `ZENDESK_EMAIL` (an agent's email) and `ZENDESK_API_TOKEN`; calls use HTTP Basic as `<email>/token`.
+4. Optional: add a [trigger](https://support.zendesk.com/hc/en-us/articles/4408823703962) on the tag `pretext-breach` to escalate.
+
+When a drill's email goes out, Pretext opens an internal ticket (tags `pretext`, `pretext-drill`) linking to `/stage?drill=<id>`. A breach adds a note, sets it pending and tags `pretext-breach`; a report tags `pretext-held`; coaching adds the red flags and solves it. Calls run in the background and are skipped without the three keys.
 
 ## Demo
 
@@ -87,6 +97,7 @@ C4Context
   System_Ext(el, "ElevenLabs")
   System_Ext(inc, "Incident.io")
   System_Ext(cog, "Cognee")
+  System_Ext(zd, "Zendesk")
   Rel(judge, pretext, "Plays a persona, gets drilled")
   Rel(pretext, h, "Recon and blast-radius sessions")
   Rel(h, pretext, "Cloud browser reads profiles, attacks Tollbridge")
@@ -94,6 +105,7 @@ C4Context
   Rel(pretext, inc, "Breach incident, training ticket")
   Rel(inc, trainer, "Tickets")
   Rel(pretext, cog, "Remember and recall attacks")
+  Rel(pretext, zd, "One internal ticket per drill")
 ```
 
 ```mermaid

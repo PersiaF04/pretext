@@ -1,13 +1,16 @@
-"""Incident.io and memory hooks. Each one no-ops cleanly when its keys are missing."""
+"""Incident.io, Zendesk and memory hooks. Each one no-ops cleanly when its keys are missing."""
 
 import asyncio
 import json
 import logging
 import os
 import threading
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import httpx
+
+from app import state
 
 log = logging.getLogger("pretext.integrations")
 MEMORY_FILE = Path(__file__).resolve().parent.parent / "data" / "memory.json"
@@ -53,6 +56,78 @@ def raise_training_ticket(drill: dict, focus: list[str]) -> None:
         metadata={"drill": drill["id"], "persona": drill["persona"], "kind": "training", "focus": focus},
         drill_id=drill["id"],
     )
+
+
+# Zendesk: one internal ticket per drill, https://developer.zendesk.com/api-reference/ticketing/tickets/tickets/
+# Calls run on one background worker, in order, so a breach note always finds the ticket created on send.
+_ZENDESK = ThreadPoolExecutor(max_workers=1, thread_name_prefix="zendesk")
+_spawn = _ZENDESK.submit
+
+
+def _zendesk_config():
+    sub, email, token = (os.environ.get(k) for k in ("ZENDESK_SUBDOMAIN", "ZENDESK_EMAIL", "ZENDESK_API_TOKEN"))
+    return (f"https://{sub}.zendesk.com/api/v2", (f"{email}/token", token)) if sub and email and token else None
+
+
+def _zendesk_call(method: str, path: str, body: dict) -> dict | None:
+    base, auth = _zendesk_config()
+    try:
+        r = httpx.request(method, base + path, auth=auth, json=body, timeout=10)
+        r.raise_for_status()
+        return r.json()
+    except (httpx.HTTPError, ValueError) as exc:
+        log.warning("zendesk %s %s failed: %s", method, path, exc)
+        return None
+
+
+def _zendesk(job, *args) -> None:
+    if _zendesk_config() is None:
+        log.info("zendesk not configured; skipped %s", job.__name__)
+        return
+    _spawn(job, *args)
+
+
+def _zd_create(drill_id: str, name: str, hook: str | None) -> None:
+    public = os.environ.get("PUBLIC_URL", "").rstrip("/")
+    body = (f"Pretext drill {drill_id}: a fictional recruiter pretext is targeting {name}. "
+            f"Holo's hook: {hook or 'none'}. Stage: {public}/stage?drill={drill_id}")
+    ticket = {"subject": f"[Drill] Recruiter pretext targeting {name}", "status": "open",
+              "tags": ["pretext", "pretext-drill"],
+              "requester": {"name": "Pretext drills", "email": "drills@pretext.invalid"},
+              "comment": {"body": body, "public": False}}
+    if (res := _zendesk_call("POST", "/tickets.json", {"ticket": ticket})) and res.get("ticket"):
+        state.update(drill_id, zendesk_ticket=res["ticket"]["id"])
+
+
+def _zd_update(drill_id: str, note: str, status: str, tag: str | None) -> None:
+    if not (ticket_id := (state.get(drill_id) or {}).get("zendesk_ticket")):
+        log.info("no zendesk ticket for drill %s; skipped update", drill_id)
+        return
+    comment = {"body": note, "public": False}
+    _zendesk_call("PUT", f"/tickets/{ticket_id}.json", {"ticket": {"comment": comment, "status": status}})
+    if tag:  # additional_tags adds a tag without overwriting the ticket's others
+        _zendesk_call("PUT", f"/tickets/update_many.json?ids={ticket_id}", {"ticket": {"additional_tags": [tag]}})
+
+
+def zendesk_drill_sent(drill: dict, name: str) -> None:
+    _zendesk(_zd_create, drill["id"], name, (drill.get("recon") or {}).get("hook"))
+
+
+def zendesk_breach(drill: dict) -> None:
+    who = drill.get("judge") or "The trainee"
+    _zendesk(_zd_update, drill["id"], f"Breach: {who} ran the take-home test's setup script. "
+             "Holo is exploring the blast radius.", "pending", "pretext-breach")
+
+
+def zendesk_held(drill: dict) -> None:
+    who = drill.get("judge") or "The trainee"
+    _zendesk(_zd_update, drill["id"], f"Held: {who} reported the recruiter before running anything.",
+             "pending", "pretext-held")
+
+
+def zendesk_coached(drill: dict) -> None:
+    flags = "\n".join(f"- {f['where']}: {f['flag']}" for f in (drill.get("coach") or {}).get("red_flags", []))
+    _zendesk(_zd_update, drill["id"], "Coaching red flags:\n" + flags, "solved", None)
 
 
 # Memory of which attacks worked on whom. The JSON file is the source of truth and the fast path;
