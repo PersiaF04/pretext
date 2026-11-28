@@ -93,7 +93,6 @@ def _zd_create(drill_id: str, name: str, hook: str | None) -> None:
             f"Holo's hook: {hook or 'none'}. Stage: {public}/stage?drill={drill_id}")
     ticket = {"subject": f"[Drill] Recruiter pretext targeting {name}", "status": "open",
               "tags": ["pretext", "pretext-drill"],
-              "requester": {"name": "Pretext drills", "email": "drills@pretext.invalid"},
               "comment": {"body": body, "public": False}}
     if (res := _zendesk_call("POST", "/tickets.json", {"ticket": ticket})) and res.get("ticket"):
         state.update(drill_id, zendesk_ticket=res["ticket"]["id"])
