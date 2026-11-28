@@ -106,6 +106,12 @@ td.hook { color: var(--ink2); max-width: 40ch; }
 #eye .click[hidden] { display: none; }
 #eye .act { margin: 0; padding: 10px 14px 0; font: 600 14px -apple-system, BlinkMacSystemFont, "SF Pro Display", Inter, system-ui, sans-serif; color: var(--ink); }
 #eye .why { margin: 0; padding: 4px 14px 12px; font-size: 13px; color: var(--ink2); font-style: italic; }
+/* Live trainee score: Holo's running rating of the trainee's decisions. */
+#score { position: fixed; top: 84px; right: 24px; z-index: 6; background: var(--surface); border: 1px solid var(--rule); padding: 12px 16px; min-width: 210px; }
+#score .n { font: 700 40px/1 ui-monospace, "SF Mono", "JetBrains Mono", monospace; letter-spacing: -.04em; transition: color .3s; }
+#score .l { font: 12px ui-monospace, "SF Mono", "JetBrains Mono", monospace; color: var(--ink2); text-transform: uppercase; letter-spacing: .04em; }
+#score .why { font-size: 13px; color: var(--ink2); margin-top: 6px; max-width: 26ch; }
+#score.low .n { color: var(--hit); } #score.good .n { color: var(--safe); }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
 </style>
 </head>
@@ -173,6 +179,7 @@ td.hook { color: var(--ink2); max-width: 40ch; }
     <div class="next" id="next" hidden></div>
   </section>
 </main>
+<aside id="score" hidden aria-live="polite"><div class="l">Trainee score · live</div><div class="n" id="scoreN">100</div><div class="why" id="scoreWhy">Waiting for the trainee's first decision.</div></aside>
 <aside id="eye" hidden aria-live="polite" aria-label="Holo's screen, live">
   <header><span class="rec"></span><b id="eyeRole">Holo</b><span id="eyeTitle"></span></header>
   <div class="frame"><img id="eyeImg" alt="Holo's browser, live"><span class="click" id="eyeClick" hidden></span></div>
@@ -223,6 +230,22 @@ function renderEye(d) {
   if (typeof st.x === "number" && typeof st.y === "number") { c.hidden = false; c.style.left = (st.x * 100) + "%"; c.style.top = (st.y * 100) + "%"; } else c.hidden = true;
   $("eyeAct").textContent = st.action ? st.action.charAt(0).toUpperCase() + st.action.slice(1) : "";
   $("eyeWhy").textContent = st.thought ? `“${st.thought}”` : "";
+}
+
+const SCORE = { call_shown: [-15, "Joined a call with an unverified external recruiter"], bait_run: [-60, "Ran unknown code on a work laptop"],
+  reported: [+10, "Reported the recruiter to security"] };
+function renderScore(d) {
+  const box = $("score");
+  if (!d) { box.hidden = true; return; }
+  box.hidden = false;
+  let n = 100, why = "Waiting for the trainee's first decision.";
+  for (const e of d.events) {
+    if (SCORE[e.kind]) { n += SCORE[e.kind][0]; why = SCORE[e.kind][1]; }
+    else if (e.kind.startsWith("blast:")) { n -= 5; why = "Their access let Holo reach: " + (WEAK[e.kind.slice(6)] || {}).short; }
+  }
+  n = Math.max(0, Math.min(100, n));
+  $("scoreN").textContent = n; $("scoreWhy").textContent = why;
+  box.className = n < 50 ? "low" : (d.status === "passed" ? "good" : "");
 }
 
 function renderRoles(d) {
@@ -336,7 +359,7 @@ async function tick() {
   if (!drillId && all.length) drillId = all[all.length - 1].id;
   pick.innerHTML = all.slice().reverse().map((d) => `<option value="${d.id}" ${d.id === drillId ? "selected" : ""}>${esc(d.judge)} · ${d.id}</option>`).join("") || "<option>No drills yet</option>";
   const d = all.find((x) => x.id === drillId);
-  renderRoles(d); window.__d = d; renderEye(d);
+  renderRoles(d); window.__d = d; renderEye(d); renderScore(d);
   if (d) {
     const sig = JSON.stringify([d.events.length, d.status, !!d.recon, !!d.coach, d.holo]);
     if (sig !== last) { last = sig; renderAct1(d); renderAct2(d); renderAct3(d); }

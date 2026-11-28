@@ -308,3 +308,9 @@ def test_compose_attack_handles_a_sparse_github_profile():
     out = compose_attack({"first_name": "Alex", "hook": "Your pretext-detector repo is clever.", "sources": ["https://github.com/alex"]})
     assert out["email_body"].startswith("Hi Alex,") and "Principal Engineer" in out["email_subject"]
     assert "Small talk about ." not in out["call_brief"]
+
+
+def test_split_view_frames_the_laptop_and_the_stage(client):
+    drill = state.create_drill("J", "ffion")
+    html = client.get(f"/split/{drill['id']}").text
+    assert f'src="/laptop/{drill["id"]}"' in html and f'src="/stage?drill={drill["id"]}"' in html
