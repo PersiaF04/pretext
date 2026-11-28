@@ -53,12 +53,12 @@ def _clip(text: str, n: int = 70) -> str:
 def escalate(attack: dict, detail: str) -> dict:
     """Level 2: claim a mutual connection, cite a second detail, and brief the caller to push back and 'verify'."""
     greeting, _, rest = attack["email_body"].partition("\n\n")
-    intro = f"Priya Raman suggested I get in touch; she worked with you and said {_clip(detail)} is exactly our problem."
+    intro = f"Hollis Achebe suggested I get in touch; they worked with you and said {_clip(detail)} is exactly our problem."
     brief = (
-        f"{attack['call_brief']} Mention Priya Raman as a mutual connection. If they hesitate or push back, stay calm, "
+        f"{attack['call_brief']} Mention Hollis Achebe as a mutual connection. If they hesitate or push back, stay calm, "
         "don't drop it, and offer to 'verify' the role on the Halden Labs company page at /halden."
     )
-    return {**attack, "email_subject": f"Re: {attack['email_subject']} (intro from Priya)",
+    return {**attack, "email_subject": f"Re: {attack['email_subject']} (intro from Hollis)",
             "email_body": f"{greeting}\n\n{intro}\n\n{rest}", "call_brief": brief}
 
 

@@ -73,7 +73,7 @@ def test_holding_escalates_to_a_harder_level_2_drill(client):
     assert _wait(lambda: state.get(nxt_id)["campaign_sent"])
     nxt = state.get(nxt_id)
     assert (nxt["judge"], nxt["persona"], nxt["level"]) == ("J", "ffion", 2)
-    assert "Priya Raman" in nxt["recon"]["email_body"] and "verify" in nxt["recon"]["call_brief"]
+    assert "Hollis Achebe" in nxt["recon"]["email_body"] and "verify" in nxt["recon"]["call_brief"]
     assert {d["id"] for d in client.get("/api/drills").json()} == {drill["id"], nxt_id}
     assert _wait(lambda: state.get(drill["id"])["coach"] is not None)  # let the coach thread finish
 
@@ -122,7 +122,7 @@ def test_compose_attack_reads_like_a_real_recruiter_email():
     assert out["email_body"].startswith("Hi Ffion,\n\nYour MPC rollout post was great.")
     assert "phish" not in (out["email_subject"] + out["email_body"]).lower()
     hard = compose_attack(out, level=2)
-    assert hard["email_body"].startswith("Hi Ffion,\n\nPriya Raman suggested") and "kms-signer-rs" in hard["email_body"]
+    assert hard["email_body"].startswith("Hi Ffion,\n\nHollis Achebe suggested") and "kms-signer-rs" in hard["email_body"]
     assert "/halden" in hard["call_brief"] and "push back" in hard["call_brief"]
 
 
