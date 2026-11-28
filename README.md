@@ -11,6 +11,16 @@
 <p align="center"><strong>ElevenLabs speaks. Holo acts. Incident.io responds. Cognee remembers.</strong><br>
 Social-engineering drills that feel real, so your team meets the Binance attack before attackers do.</p>
 
+## Try it live
+
+| | Link |
+| --- | --- |
+| Start a drill (judges) | **https://transcript-missed-audio-long.trycloudflare.com/join** |
+| Stage view (big screen) | https://transcript-missed-audio-long.trycloudflare.com/stage |
+| Simulated world | https://transcript-missed-audio-long.trycloudflare.com/ |
+
+Live during the Computer Use Agents Hackathon (London, 28 Nov 2026), served from the team's laptop through a Cloudflare tunnel with real Holo sessions. If the link is down, run it yourself (below): without keys it replays recorded Holo runs.
+
 ## At a glance
 
 ![Pretext overview](docs/architecture/overview.svg)
