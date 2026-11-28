@@ -8,9 +8,9 @@
 <link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
 <style>
 :root {
-  --ground: oklch(24% .03 245); --surface: oklch(29% .03 245); --surface2: oklch(33% .03 245);
-  --ink: oklch(96% .01 245); --ink2: oklch(76% .02 245); --rule: oklch(42% .03 245);
-  --hit: oklch(64% .23 15); --hit-text: oklch(70% .2 15); --safe: oklch(78% .12 160); --wait: oklch(80% .12 85);
+  --ground: oklch(17% .006 85); --surface: oklch(22% .006 85); --surface2: oklch(27% .006 85);
+  --ink: oklch(96% .01 95); --ink2: oklch(78% .01 95); --rule: oklch(36% .008 85);
+  --hit: oklch(88% .18 98); --hit-text: oklch(88% .18 98); --safe: oklch(78% .12 160); --wait: oklch(78% .1 230);
   --ease-out: cubic-bezier(.2,.7,.2,1);
 }
 * { box-sizing: border-box; }
@@ -94,14 +94,14 @@ td.hook { color: var(--ink2); max-width: 40ch; }
 @media (max-width: 900px) { .board, .split, .top3 { grid-template-columns: 1fr; } .art, .crumb { grid-column: 1; } svg.threads { display: none; } .roles { grid-template-columns: 1fr 1fr; } header { grid-template-columns: 1fr; } }
 @media (max-width: 600px) { .roles { grid-template-columns: 1fr; } .role .live { margin-left: 0; } }
 /* Holo's live screen: what it sees, where it clicks, what it is thinking. */
-#eye { position: fixed; right: 24px; bottom: 24px; width: min(520px, 42vw); background: var(--surface); border: 1px solid var(--rule); box-shadow: 0 18px 48px oklch(10% .02 245 / .55); z-index: 5; }
+#eye { position: fixed; right: 24px; bottom: 24px; width: min(520px, 42vw); background: var(--surface); border: 1px solid var(--rule); box-shadow: 0 18px 48px oklch(5% 0 0 / .6); z-index: 5; }
 #eye[hidden] { display: none; }
 #eye header { display: flex; gap: 10px; align-items: center; padding: 10px 14px; border-bottom: 1px solid var(--rule); font: 13px "IBM Plex Mono", monospace; color: var(--ink2); }
 #eye header b { color: var(--ink); font-weight: 500; }
 #eye header .rec { width: 9px; height: 9px; border-radius: 50%; background: var(--hit); animation: pulse 1s infinite alternate; }
-#eye .frame { position: relative; aspect-ratio: 1280 / 800; background: oklch(18% .02 245); overflow: hidden; }
+#eye .frame { position: relative; aspect-ratio: 1280 / 800; background: oklch(12% .004 85); overflow: hidden; }
 #eye img { width: 100%; height: 100%; object-fit: cover; object-position: top; display: block; }
-#eye .click { position: absolute; width: 26px; height: 26px; margin: -13px 0 0 -13px; border: 3px solid var(--hit); border-radius: 50%; box-shadow: 0 0 0 6px oklch(64% .23 15 / .25); transition: left .35s var(--ease-out), top .35s var(--ease-out); }
+#eye .click { position: absolute; width: 26px; height: 26px; margin: -13px 0 0 -13px; border: 3px solid var(--hit); border-radius: 50%; box-shadow: 0 0 0 6px oklch(88% .18 98 / .25); transition: left .35s var(--ease-out), top .35s var(--ease-out); }
 #eye .click[hidden] { display: none; }
 #eye .act { margin: 0; padding: 10px 14px 0; font: 600 14px Sora, sans-serif; color: var(--ink); }
 #eye .why { margin: 0; padding: 4px 14px 12px; font-size: 13px; color: var(--ink2); font-style: italic; }
@@ -142,7 +142,7 @@ td.hook { color: var(--ink2); max-width: 40ch; }
         </ul>
       </div>
       <svg class="map" viewBox="0 0 680 640" role="img" aria-label="Blast radius map from the trainee to the systems Holo reached">
-        <g fill="none" stroke="oklch(36% .03 245)" stroke-width="1.5"><circle cx="340" cy="330" r="95"/><circle cx="340" cy="330" r="190"/><circle cx="340" cy="330" r="290"/></g>
+        <g fill="none" stroke="oklch(30% .006 85)" stroke-width="1.5"><circle cx="340" cy="330" r="95"/><circle cx="340" cy="330" r="190"/><circle cx="340" cy="330" r="290"/></g>
         <g id="g-laptop"><line class="edge" x1="340" y1="330" x2="340" y2="235"/></g>
         {% set pos = {"withdrawal": (150, 110, "Hot wallet"), "export": (540, 130, "Customer DB"), "runbook": (575, 470, "Runbook key"), "mfa": (115, 500, "MFA settings")} %}
         {% for key, w in weaknesses.items() %}{% set x, y, name = pos[key] %}
@@ -152,8 +152,8 @@ td.hook { color: var(--ink2); max-width: 40ch; }
           <text class="ctl" x="{{ x }}" y="{{ y + 52 if y > 300 else y - 58 }}" text-anchor="middle">fix: {{ w.fix }}</text></g>
         {% endfor %}
         <g id="g-laptop-node"><circle class="node" cx="340" cy="235" r="22"/><text x="304" y="228" text-anchor="end">Laptop</text></g>
-        <circle cx="340" cy="330" r="36" fill="oklch(96% .01 245)"/>
-        <text id="who" x="340" y="335" text-anchor="middle" style="fill:oklch(24% .03 245);font-weight:500;stroke:none"></text>
+        <circle cx="340" cy="330" r="36" fill="oklch(96% .01 95)"/>
+        <text id="who" x="340" y="335" text-anchor="middle" style="fill:oklch(17% .006 85);font-weight:500;stroke:none"></text>
       </svg>
     </div>
   </section>
@@ -260,7 +260,7 @@ function drawThreads() {
     const a = arts[i].getBoundingClientRect(), b = c.getBoundingClientRect();
     const x1 = b.right - box.left, y1 = b.top - box.top + b.height / 2, x2 = a.left - box.left, y2 = a.top - box.top + a.height / 2;
     const live = !arts[i].querySelector(".pending");
-    const col = live ? "oklch(64% .23 15)" : "oklch(42% .03 245)";
+    const col = live ? "oklch(88% .18 98)" : "oklch(36% .008 85)";
     return `<path d="M${x1},${y1} C${x1 + 70},${y1} ${x2 - 70},${y2} ${x2},${y2}" stroke="${col}" stroke-width="2" fill="none" ${live ? "" : 'stroke-dasharray="5 6"'}/>` +
            `<circle cx="${x1}" cy="${y1}" r="5" fill="${col}"/><circle cx="${x2}" cy="${y2}" r="5" fill="${col}"/>`;
   }).join("");
