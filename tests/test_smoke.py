@@ -87,3 +87,16 @@ def test_live_holo_hooks_reach_the_stage(client, monkeypatch):
     d = state.get(drill["id"])
     assert d["holo"]["blast"] == {"status": "done", "live": "https://platform.hcompany.ai/agent-view/abc", "say": "Trying the wallet page"}
     assert any(e["kind"] == "blast:withdrawal" and "4,812" in e["detail"] for e in d["events"])
+
+
+def test_compose_attack_reads_like_a_real_recruiter_email():
+    from agents.holo import compose_attack
+
+    out = compose_attack({
+        "first_name": "Ffion", "role": "Senior Wallet Engineer", "company": "Tollbridge Exchange",
+        "recent_post": "Our MPC rollout went live", "talk_or_project": "kms-signer-rs",
+        "personal_interest": "bouldering", "hook": "Your MPC rollout post was great.", "sources": ["/profiles/ffion"],
+    })
+    assert out["email_subject"] == "Principal Wallet Engineer role at Halden Labs (saw your work)"
+    assert out["email_body"].startswith("Hi Ffion,\n\nYour MPC rollout post was great.")
+    assert "phish" not in (out["email_subject"] + out["email_body"]).lower()

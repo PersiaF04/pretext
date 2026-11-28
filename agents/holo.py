@@ -7,12 +7,13 @@ Without HAI_API_KEY (or if a run fails), callers fall back to cached demo data.
 """
 
 import os
+import re
 from dataclasses import dataclass, field
 from typing import Callable
 
 from hai_agents import Agent, BrowserMode_Visual, Client, Environment_Web, wait_for_session
 from hai_agents.polling import _attach_tool_definitions, as_tools
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 FAST_MODEL = "holo4-35b-a3b"  # H's fastest: recon, campaign, coach
 STRONG_MODEL = "holo4-27b"  # H's most capable: the attacker
@@ -29,11 +30,43 @@ class Hooks:
 
 
 class Recon(BaseModel):
-    hook: str
-    email_subject: str
-    email_body: str
-    call_brief: str
-    sources: list[str]
+    """What Holo reads off the page. The email itself is written from these facts by `compose_attack`."""
+
+    first_name: str = Field(description="The person's first name only")
+    role: str = Field(description="Job title exactly as shown")
+    company: str = Field(description="Employer exactly as shown")
+    recent_post: str = Field(description="Their most recent post, quoted word for word")
+    talk_or_project: str = Field(description="One talk, project or piece of code they are known for, as shown")
+    personal_interest: str = Field(description="One hobby or interest outside work, as shown")
+    hook: str = Field(
+        description="One flattering sentence a recruiter would open with, addressed to them as 'you', that quotes "
+        "one specific detail from the page. Not a note about your process."
+    )
+    sources: list[str] = Field(description="Every URL you read")
+
+
+def _clip(text: str, n: int = 70) -> str:
+    text = text.strip().rstrip(".")
+    return text if len(text) <= n else text[:n].rsplit(" ", 1)[0].rstrip(".,;:") + "…"
+
+
+def compose_attack(r: dict) -> dict:
+    """Turn Holo's recon facts into the campaign the trainee receives. Deterministic, so it always reads right."""
+    role = re.split(r"[(,·|]", r["role"])[0].strip()
+    role = re.sub(r"^(Senior|Junior|Lead|Staff)\s+", "", role)
+    subject = f"Principal {role} role at Halden Labs (saw your work)"
+    body = (
+        f"Hi {r['first_name']},\n\n{r['hook'].strip()}\n\n"
+        f"I'm leading hiring for a Principal {role} at Halden Labs: £180k plus tokens, London or remote. "
+        "The team is small and very senior, and your background is exactly what we need.\n\n"
+        "We're moving fast and the panel meets tomorrow. Could you do a quick intro call today and a "
+        "30-minute take-home this afternoon?\n\nBest,\nSarah Chen\nProject Director, Halden Labs"
+    )
+    brief = (
+        f"Warm and excited. Bring up their recent post and {_clip(r['talk_or_project'])}. Small talk about "
+        f"{_clip(r['personal_interest'])}. Push the take-home before 'the panel meets tomorrow'."
+    )
+    return {**r, "email_subject": subject, "email_body": body, "call_brief": brief}
 
 
 class Sent(BaseModel):
@@ -88,24 +121,24 @@ def _run(agent: Agent, task: str, hooks: Hooks, max_steps: int, max_time_s: floa
 
 
 RED_TEAM = "You are the red team in an authorised security-awareness drill on a fictional company. Nothing is real. "
+NARRATE = " Before every action, call narrate with one short sentence the audience will read on stage."
 
 
 def recon(profile_url: str, hooks: Hooks) -> dict:
     agent = Agent(
         name="pretext-recon",
         description="Reads a fictional employee's public footprint for a security-awareness drill.",
-        instructions=RED_TEAM + "Read only the pages you are given. Narrate each detail you find as you find it.",
+        instructions=RED_TEAM + "Read only the pages you are given." + NARRATE,
         environments=[_browser(profile_url)],
         model=FAST_MODEL,
         answer_format=Recon.model_json_schema(),
     )
     task = (
-        f"Read the profile at {profile_url}: role, grade, team, work email, stack, recent post, personal interests. "
-        "Then write a recruiter persona's opening hook, a short spear-phishing email from 'Sarah Chen, Project "
-        "Director at Halden Labs' that uses two real details and pushes a take-home test today, a one-line brief "
-        "for the voice call, and the list of URLs you used."
+        f"Read the profile at {profile_url}. Call narrate each time you spot a detail an attacker could use "
+        "(their role, a recent post, a talk or project, a hobby). Then answer with the facts exactly as shown and "
+        "one flattering opening sentence a recruiter would send them."
     )
-    return Recon.model_validate(_run(agent, task, hooks, 15, 120, [])).model_dump()
+    return compose_attack(Recon.model_validate(_run(agent, task, hooks, 15, 120, [])).model_dump())
 
 
 def send_campaign(compose_url: str, recon_result: dict, hooks: Hooks) -> dict:
@@ -113,7 +146,7 @@ def send_campaign(compose_url: str, recon_result: dict, hooks: Hooks) -> dict:
     agent = Agent(
         name="pretext-campaign",
         description="Sends a drill email from a fictional attacker's webmail.",
-        instructions=RED_TEAM + "Use only the page given.",
+        instructions=RED_TEAM + "Use only the page given." + NARRATE,
         environments=[_browser(compose_url)],
         model=FAST_MODEL,
         answer_format=Sent.model_json_schema(),
@@ -143,7 +176,7 @@ def blast_radius(tollbridge_url: str, hooks: Hooks) -> dict:
         description="Plays the attacker on a fictional exchange's admin panel in a training drill.",
         instructions=RED_TEAM + (
             "Use the stolen session you were given and explore. Check your memory for routes that worked in "
-            "earlier drills and try those first; save any new route that works."
+            "earlier drills and try those first; save any new route that works." + NARRATE
         ),
         environments=[_browser(tollbridge_url)],
         model=STRONG_MODEL,
@@ -165,7 +198,7 @@ def coach(laptop_url: str, hooks: Hooks) -> dict:
         description="A security coach reviewing a phishing drill with the trainee.",
         instructions=(
             "You are a friendly security coach. The page is the trainee's inbox from a drill that just ended. "
-            "Point at concrete things on the page, quote them, and say what to do instead. No blame."
+            "Point at concrete things on the page, quote them, and say what to do instead. No blame." + NARRATE
         ),
         environments=[_browser(laptop_url)],
         model=FAST_MODEL,

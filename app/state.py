@@ -60,13 +60,18 @@ def update(drill_id: str, **fields) -> None:
             _save()
 
 
-def add_event(drill_id: str, kind: str, detail: str = "") -> None:
+def add_event(drill_id: str, kind: str, detail: str = "", prefer: bool = False) -> None:
+    """Append an event. Each blast weakness counts once; `prefer` replaces its detail (Holo's own evidence)."""
     with _lock:
         drill = _drills.get(drill_id)
         if drill is None:
             return
-        if kind.startswith("blast:") and any(e["kind"] == kind for e in drill["events"]):
-            return  # count each weakness once
+        existing = next((e for e in drill["events"] if e["kind"] == kind), None) if kind.startswith("blast:") else None
+        if existing is not None:
+            if prefer and detail:
+                existing["detail"] = detail
+                _save()
+            return
         drill["events"].append({"t": time.time(), "kind": kind, "detail": detail})
         _save()
 
