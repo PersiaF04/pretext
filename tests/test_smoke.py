@@ -417,3 +417,11 @@ def test_cognee_cloud_remember_and_insight(monkeypatch, tmp_path):
     integrations._cognee_cloud_store("Drill on ffion: outcome caught.")
     assert calls[0][0] == "https://tenant-x.aws.cognee.ai/api/v1/remember" and calls[0][1] == {"X-Api-Key": "k"}
     assert integrations.cognee_insight("ffion", "Senior Wallet Engineer").startswith("Use a flattering recruiter hook")
+
+
+def test_trainee_name_reaches_stage_and_take_home(client):
+    r = client.post("/join", data={"judge": "Persia", "persona": "ffion"}, follow_redirects=False)
+    drill_id = r.headers["location"].rsplit("/", 1)[1]
+    assert client.get(f"/api/drills/{drill_id}").json()["trainee"] == "Persia Baptiste"
+    assert "Thanks for taking the time, Persia." in client.get(f"/halden/take-home/{drill_id}").text
+    assert "Persia Baptiste" in client.get(f"/split/{drill_id}").text
