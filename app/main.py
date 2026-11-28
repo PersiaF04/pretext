@@ -165,7 +165,7 @@ def halden(request: Request):
 def take_home(request: Request, drill_id: str, embed: int = 0):
     """The bait repo page. Inside the laptop's browser window, Run hands off to the laptop's terminal."""
     drill = _drill_or_404(drill_id)
-    return _render(request, "take_home.html", drill=drill, p=PERSONAS[drill["persona"]], embed=bool(embed))
+    return _render(request, "take_home.html", drill=drill, p=_trainee(drill), embed=bool(embed))
 
 
 # --- The attacker's webmail (Holo sends the campaign from here) -------------------------------------
@@ -327,6 +327,7 @@ def _trainee(drill: dict) -> dict:
         p["name"] = typed if len(parts) > 1 else f"{parts[0]} {p['name'].split()[-1]}"
         first, last = p["name"].split()[0], p["name"].split()[-1]
         p["email"] = f"{first.lower()}.{last.lower()}@tollbridge.exchange"
+        p["slug"] = re.sub(r"[^a-z0-9]", "", first.lower()) or p["slug"]
     return p
 
 
@@ -343,14 +344,18 @@ def laptop(request: Request, drill_id: str, review: int = 0):
     )
 
 
+def _with_trainee(d: dict) -> dict:
+    return {**d, "trainee": _trainee(d)["name"]}
+
+
 @app.get("/api/drills")
 def drills_json():
-    return JSONResponse(state.all_drills())
+    return JSONResponse([_with_trainee(d) for d in state.all_drills()])
 
 
 @app.get("/api/drills/{drill_id}")
 def drill_json(drill_id: str):
-    return JSONResponse(_drill_or_404(drill_id))
+    return JSONResponse(_with_trainee(_drill_or_404(drill_id)))
 
 
 @app.post("/api/drills/{drill_id}/event/{kind}")
@@ -599,7 +604,7 @@ def sarah_line_audio(drill_id: str, n: int):
 @app.get("/split/{drill_id}", response_class=HTMLResponse)
 def split(request: Request, drill_id: str):
     drill = _drill_or_404(drill_id)
-    return _render(request, "split.html", drill_id=drill_id, who=PERSONAS[drill["persona"]]["name"])
+    return _render(request, "split.html", drill_id=drill_id, who=_trainee(drill)["name"])
 
 
 @app.get("/stage", response_class=HTMLResponse)
