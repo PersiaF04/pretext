@@ -115,7 +115,7 @@ td.hook { color: var(--ink2); max-width: 40ch; }
 @media (max-width: 900px) { .board, .split, .top3 { grid-template-columns: 1fr; } .art, .crumb { grid-column: 1; } svg.threads { display: none; } .role { flex-basis: calc(50% - 1px); } .role:nth-child(4n+1) { padding-left: 20px; } .role:nth-child(2n+1) { padding-left: 40px; } header { grid-template-columns: 1fr; } }
 @media (max-width: 600px) { .role { flex-basis: 100%; } .role, .role:nth-child(2n+1) { padding-left: 16px; } .role .live { margin-left: 0; } }
 /* Holo's live screen: what it sees, where it clicks, what it is thinking. */
-#eye { position: fixed; right: 24px; bottom: 24px; width: min(520px, 42vw); background: var(--surface); border: 1px solid var(--rule); box-shadow: 0 18px 48px oklch(5% 0 0 / .6); z-index: 5; }
+#eye { position: fixed; right: 16px; bottom: 16px; width: min(400px, 30vw); background: var(--surface); border: 1px solid var(--rule); box-shadow: 0 18px 48px oklch(5% 0 0 / .6); z-index: 5; }
 #eye[hidden] { display: none; }
 #eye header { display: flex; gap: 10px; align-items: center; padding: 10px 14px; border-bottom: 1px solid var(--rule); font: 13px ui-monospace, "SF Mono", "JetBrains Mono", monospace; color: var(--ink2); }
 #eye header b { color: var(--ink); font-weight: 500; }
@@ -127,7 +127,7 @@ td.hook { color: var(--ink2); max-width: 40ch; }
 #eye .act { margin: 0; padding: 10px 14px 0; font: 600 14px -apple-system, BlinkMacSystemFont, "SF Pro Display", Inter, system-ui, sans-serif; color: var(--ink); }
 #eye .why { margin: 0; padding: 4px 14px 12px; font-size: 13px; color: var(--ink2); font-style: italic; }
 /* Live trainee score: Holo's running rating of the trainee's decisions. */
-#score { position: fixed; top: 84px; right: 24px; z-index: 6; background: var(--surface); border: 1px solid var(--rule); padding: 12px 16px; min-width: 210px; }
+#score { position: fixed; left: 16px; bottom: 16px; z-index: 6; background: var(--surface); border: 1px solid var(--rule); padding: 12px 16px; min-width: 210px; }
 #score .n { font: 700 40px/1 ui-monospace, "SF Mono", "JetBrains Mono", monospace; letter-spacing: -.04em; transition: color .3s; }
 #score .l { font: 12px ui-monospace, "SF Mono", "JetBrains Mono", monospace; color: var(--ink2); text-transform: uppercase; letter-spacing: .04em; }
 #score .why { font-size: 13px; color: var(--ink2); margin-top: 6px; max-width: 26ch; }

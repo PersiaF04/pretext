@@ -617,7 +617,27 @@ def scorecard(drill: str | None = None):
 def memory(persona: str):
     nxt = integrations.recall(persona)
     role = PERSONAS.get(persona, {}).get("role", "engineer")
-    return {"next": nxt[-1] if nxt else None, "insight": integrations.cognee_insight(persona, role)}
+    return {"next": nxt[-1] if nxt else None, "insight": _insight(persona, role)}
+
+
+_insights: dict[str, tuple[float, str | None]] = {}
+_insight_busy: set[str] = set()
+
+
+def _insight(persona: str, role: str) -> str | None:
+    """Cognee's suggestion for this persona: cached 5 min, refreshed in the background so polls stay instant."""
+    t, text = _insights.get(persona, (0.0, None))
+    if time.time() - t > 300 and persona not in _insight_busy:
+        _insight_busy.add(persona)
+
+        def refresh():
+            try:
+                _insights[persona] = (time.time(), integrations.cognee_insight(persona, role))
+            finally:
+                _insight_busy.discard(persona)
+
+        threading.Thread(target=refresh, daemon=True).start()
+    return text
 
 
 @app.get("/qr", response_class=HTMLResponse)
@@ -676,13 +696,21 @@ def saved_linkedin(request: Request, slug: str):
 
 
 @app.post("/admin/research")
-def admin_research(github: str = Form(""), linkedin: str = Form("")):
+def admin_research(request: Request, github: str = Form(""), linkedin: str = Form("")):
     """Pre-research a judge's GitHub/LinkedIn so their Dare-mode drill starts instantly."""
+    _admin(request)
     threading.Thread(target=_dare_research, args=(github.strip() or None, linkedin.strip() or None), daemon=True).start()
     return {"started": True}
 
 
+def _admin(request: Request) -> None:
+    token = os.environ.get("ADMIN_TOKEN")
+    if token and request.query_params.get("token") != token and request.headers.get("x-admin-token") != token:
+        raise HTTPException(403, "Admin only")
+
+
 @app.post("/admin/reset")
-def admin_reset():
+def admin_reset(request: Request):
+    _admin(request)
     state.reset()
     return RedirectResponse("/stage", status_code=303)
