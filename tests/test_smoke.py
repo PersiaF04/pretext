@@ -68,3 +68,22 @@ def test_tollbridge_actions_attribute_to_stolen_session(client):
     client.get(f"/tollbridge?session={drill['id']}")
     client.post("/tollbridge/action/export")
     assert any(e["kind"] == "blast:export" for e in state.get(drill["id"])["events"])
+
+
+def test_live_holo_hooks_reach_the_stage(client, monkeypatch):
+    """With a key, Holo's narration, live link and record_finding calls land on the drill."""
+    monkeypatch.setattr(main.holo, "enabled", lambda: True)
+
+    def fake_blast(url, hooks):
+        hooks.on_live("https://platform.hcompany.ai/agent-view/abc")
+        hooks.on_say("Trying the wallet page")
+        hooks.on_finding("withdrawal", "Sent 4,812 BTC with one click")
+        return {"paths": ["withdrawal"], "summary": "s"}
+
+    monkeypatch.setattr(main.holo, "blast_radius", fake_blast)
+    monkeypatch.setattr(main.holo, "coach", lambda url, hooks: main.CACHED_COACH)
+    drill = state.create_drill("J", "ffion")
+    main._run_breach(drill["id"])
+    d = state.get(drill["id"])
+    assert d["holo"]["blast"] == {"status": "done", "live": "https://platform.hcompany.ai/agent-view/abc", "say": "Trying the wallet page"}
+    assert any(e["kind"] == "blast:withdrawal" and "4,812" in e["detail"] for e in d["events"])
