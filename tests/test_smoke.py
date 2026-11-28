@@ -45,7 +45,10 @@ def test_qr_page_encodes_join_url(client, monkeypatch):
 def test_bitten_drill_records_blast_radius(client):
     r = client.post("/join", data={"judge": "Test judge", "persona": "ffion"}, follow_redirects=False)
     drill_id = r.headers["location"].rsplit("/", 1)[1]
-    assert client.get(f"/laptop/{drill_id}").status_code == 200
+    page = client.get(f"/laptop/{drill_id}")
+    assert page.status_code == 200
+    assert "Start my workday" in page.text and "You are Ffion Baptiste, Senior Wallet Engineer" in page.text
+    assert 'id="sarahTile"' in page.text and 'id="wChat"' in page.text and 'id="wCal"' in page.text
     assert _wait(lambda: state.get(drill_id)["recon"] is not None)
 
     assert client.post(f"/canary/hit/{drill_id}").json() == {"status": "caught"}
