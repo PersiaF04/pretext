@@ -275,3 +275,13 @@ def test_joining_the_call_starts_holos_screen_share(client):
     drill = state.create_drill("J", "ffion")
     assert client.post(f"/api/drills/{drill['id']}/event/call_shown").json() == {"ok": True}
     assert _wait(lambda: (state.get(drill["id"])["holo"].get("share") or {}).get("status") == "cached")
+
+
+def test_take_home_page_renders_run_button(client):
+    r = client.post("/join", data={"judge": "Test", "persona": "ffion"}, follow_redirects=False)
+    drill_id = r.headers["location"].rsplit("/", 1)[1]
+    page = client.get(f"/halden/take-home/{drill_id}")
+    assert page.status_code == 200
+    assert "Run in terminal" in page.text and "./setup.sh" in page.text and "README.md" in page.text
+    assert "/halden/take-home/" in client.get(f"/laptop/{drill_id}").text
+    assert client.get("/halden/take-home/nope").status_code == 404

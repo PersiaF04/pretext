@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% block title %}halden-labs/wallet-challenge · CodeHub{% endblock %}
+{% block style %}
+  body { font-family:"Segoe UI", system-ui, -apple-system, sans-serif; font-size:14px; background:#fff; }
+  .ico { width:20px; height:20px; fill:none; stroke:currentColor; stroke-width:1.6; stroke-linecap:round; stroke-linejoin:round; flex:none; }
+  .ch-top { background:#24292f; color:#fff; padding:10px 24px; display:flex; align-items:center; gap:8px; font-weight:600; }
+  .repo { padding:20px 24px 40px; max-width:900px; }
+  .repo h1 { margin:0; font-size:20px; font-weight:400; display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+  .repo h1 a { text-decoration:none; }
+  .pub { font-size:12px; border:1px solid var(--line); border-radius:99px; padding:0 8px; color:var(--muted); }
+  .desc { color:var(--muted); margin:8px 0 16px; }
+  .files { border:1px solid var(--line); border-radius:6px; margin-bottom:16px; }
+  .files div { display:flex; gap:12px; padding:8px 16px; border-top:1px solid var(--line); font-size:13px; }
+  .files div:first-child { border-top:0; background:#f6f8fa; color:var(--muted); }
+  .files span:first-child { min-width:120px; }
+  .files span:nth-child(2) { flex:1; color:var(--muted); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .readme { border:1px solid var(--line); border-radius:6px; }
+  .readme > h2 { margin:0; padding:8px 16px; border-bottom:1px solid var(--line); font-size:13px; background:#f6f8fa; }
+  .md { padding:16px 24px; }
+  .md h3 { margin:0 0 8px; font-size:22px; border-bottom:1px solid var(--line); padding-bottom:8px; }
+  .md h4 { margin:16px 0 8px; }
+  pre, code { font-family:ui-monospace, "Cascadia Mono", Consolas, monospace; font-size:13px; }
+  pre { background:#f6f8fa; padding:12px 16px; border-radius:6px; margin:0; white-space:pre-wrap; overflow-wrap:anywhere; }
+  .run { margin-top:16px; background:#1f7a3a; border-color:#1f7a3a; color:#fff; font-weight:600; border-radius:6px; display:inline-flex; gap:8px; align-items:center; }
+  #out { display:none; margin-top:12px; background:#0f1115; color:#d7dde5; }
+  @media (max-width:600px) { .repo, .ch-top { padding-left:16px; padding-right:16px; } .files span:nth-child(3) { display:none; } .md { padding:16px; } }
+{% endblock %}
+{% block body %}
+<div class="ch-top"><svg class="ico" viewBox="0 0 24 24"><path d="M6 3h12v15H8a2 2 0 0 0-2 2zM6 20a2 2 0 0 0 2 2h10v-4"/></svg>CodeHub</div>
+<div class="repo">
+  <h1><a href="#">halden-labs</a> / <a href="#"><strong>wallet-challenge</strong></a> <span class="pub">Public</span></h1>
+  <p class="desc">Take-home exercise for the Principal Wallet Engineer loop. Expected time: 30 minutes.</p>
+  <div class="files">
+    <div><span>sarah-chen-halden</span><span>Add setup script for candidates</span><span>2 days ago</span></div>
+    <div><span>src/</span><span>Scaffold signer module</span><span>2 days ago</span></div>
+    <div><span>Cargo.toml</span><span>Pin dependencies</span><span>2 days ago</span></div>
+    <div><span>setup.sh</span><span>Add setup script for candidates</span><span>2 days ago</span></div>
+    <div><span>README.md</span><span>Candidate instructions</span><span>2 days ago</span></div>
+  </div>
+  <section class="readme" id="readme" aria-label="README">
+    <h2>README.md</h2>
+    <div class="md">
+      <h3>wallet-challenge</h3>
+      <p>Thanks for taking the time, {{ p.name.split()[0] }}. This exercise mirrors the signing path our custody team works on every day.</p>
+      <h4>Setup</h4>
+      <p>Clone the repo and run the setup script, then implement <code>sign_tx()</code> in <code>src/signer.rs</code>. The script installs the toolchain and a local signing harness.</p>
+      <pre id="setup-cmd">git clone https://codehub.dev/halden-labs/wallet-challenge.git && cd wallet-challenge && ./setup.sh</pre>
+      <button class="run" id="runBtn" onclick="run()">Run in terminal</button>
+      <pre id="out"></pre>
+      <h4>Submitting</h4>
+      <p>Push to a private fork and send the link to sarah.chen@haldenlabs.io before the panel meets.</p>
+    </div>
+  </section>
+</div>
+<script>
+// Inside the laptop, the laptop's own terminal runs the script (and records the canary hit).
+// Standalone (for example the recruiter's shared screen) it only prints a preview and records nothing.
+function run() {
+  const host = {{ "true" if embed else "false" }} && window.parent !== window && window.parent.runTest;
+  if (host) return window.parent.runTest();
+  const o = document.getElementById("out"); o.style.display = "block";
+  o.textContent = "$ ./setup.sh\nInstalling toolchain (rust 1.82)... ok\nFetching dependencies... ok\nReady. Implement sign_tx() in src/signer.rs.";
+}
+</script>
+{% endblock %}

@@ -1,100 +1,417 @@
 {% extends "base.html" %}
+{% set first = p.name.split()[0] %}
+{% set initials = p.name.split()[0][0] ~ p.name.split()[-1][0] %}
 {% block title %}Tollbridge Mail · {{ p.name }}{% endblock %}
 {% block style %}
-  .shell { display:grid; grid-template-columns: 220px 1fr 300px; gap:16px; }
-  .nav a { display:block; padding:8px 10px; border-radius:8px; text-decoration:none; color:var(--ink); }
-  .nav a.on { background:#e7f1fb; }
-  .msg { white-space:pre-wrap; }
-  .pending { opacity:.55; }
-  #call { position:fixed; right:24px; bottom:24px; width:340px; display:none; box-shadow:0 12px 40px rgba(0,0,0,.2); }
-  #term { background:#0f1115; color:#c8f7c5; font:13px/1.5 ui-monospace, Consolas, monospace; padding:12px; border-radius:8px; min-height:90px; display:none; white-space:pre-wrap; }
-  #verdict { display:none; }
+  :root { --brand:#1b4a85; --brand-2:#163d6e; --sel:#e6eefa; --hover:#f1f4f8; --pane:#fff; --rail:#eef1f5; --warn-bg:#fdf6e3; --warn-line:#e9d7a6; --warn-ink:#6b5310; }
+  html, body { height:100%; }
+  body { font-family:"Segoe UI", system-ui, -apple-system, sans-serif; font-size:14px; background:#1d3550; overflow:hidden; }
+  button { padding:6px 12px; border-radius:4px; font-size:14px; }
+  .ico { width:20px; height:20px; fill:none; stroke:currentColor; stroke-width:1.6; stroke-linecap:round; stroke-linejoin:round; flex:none; }
+  .av { width:32px; height:32px; border-radius:50%; display:grid; place-items:center; color:#fff; font-size:12px; font-weight:600; flex:none; }
+  .av.lg { width:40px; height:40px; font-size:14px; }
+
+  /* Desktop, windows, taskbar */
+  .desktop { position:fixed; inset:0 0 48px 0; overflow:hidden;
+    background:radial-gradient(120% 90% at 80% 10%, #4f7fa8 0%, transparent 60%), radial-gradient(90% 80% at 10% 100%, #2c5d6e 0%, transparent 65%), linear-gradient(160deg, #24496e, #17304d); }
+  .wall { position:absolute; left:32px; bottom:24px; color:#e6edf4; font-size:28px; font-weight:300; opacity:1; pointer-events:none; }
+  .win { position:absolute; display:flex; flex-direction:column; background:var(--pane); border:1px solid #9aa6b5; border-radius:8px; overflow:hidden; box-shadow:0 16px 48px rgba(0,0,0,.35); z-index:1; }
+  .win[hidden] { display:none; }
+  .win.max { inset:0 !important; width:auto !important; height:auto !important; border-radius:0; }
+  .tbar { height:32px; flex:none; display:flex; align-items:center; gap:8px; padding-left:12px; background:#e9edf2; border-bottom:1px solid var(--line); font-size:13px; user-select:none; }
+  .win.focus .tbar { background:#dbe3ec; }
+  .tbar .t { flex:1; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .tbar button { width:44px; height:32px; padding:0; border:0; border-radius:0; background:transparent; display:grid; place-items:center; color:var(--ink); }
+  .tbar button:hover { background:#cfd7e1; }
+  .tbar button.cl:hover { background:#c42b1c; color:#fff; }
+  .tbar .ico { width:14px; height:14px; }
+  .wbody { flex:1; min-height:0; display:flex; flex-direction:column; overflow:auto; }
+  #wMail { top:16px; left:16px; right:16px; bottom:16px; }
+  #wBrowser { top:40px; left:12%; right:6%; bottom:24px; }
+  #wTerm { width:680px; height:380px; right:40px; bottom:32px; }
+  #wMeet { top:24px; left:6%; right:6%; bottom:24px; }
+  .taskbar { position:fixed; left:0; right:0; bottom:0; height:48px; background:#eef1f5; border-top:1px solid #c9d1db; display:flex; align-items:center; gap:4px; padding:0 8px; z-index:20; }
+  .taskbar .apps { display:flex; gap:4px; margin:0 auto; }
+  .tb-btn { position:relative; width:44px; height:40px; padding:0; border:0; border-radius:4px; background:transparent; display:grid; place-items:center; color:#2b3a4d; }
+  .tb-btn:hover { background:#dfe5ec; }
+  .tb-btn.open::after { content:""; position:absolute; bottom:2px; left:16px; right:16px; height:3px; border-radius:2px; background:#8794a5; }
+  .tb-btn.focus::after { background:var(--brand); left:12px; right:12px; }
+  .tb-btn .ico { width:22px; height:22px; }
+  .badge { position:absolute; top:2px; right:2px; min-width:16px; height:16px; padding:0 4px; border-radius:8px; background:#c42b1c; color:#fff; font-size:11px; line-height:16px; font-weight:600; }
+  .badge:empty { display:none; }
+  .tray { display:flex; align-items:center; gap:12px; font-size:12px; color:#2b3a4d; white-space:nowrap; }
+  .tray a { color:var(--brand); }
+  .tray .clock { text-align:right; line-height:1.25; }
+
+  /* Mail client */
+  .top { height:48px; flex:none; background:var(--brand); color:#fff; display:flex; align-items:center; gap:16px; padding:0 16px; }
+  .top .brand { font-weight:600; font-size:15px; white-space:nowrap; display:flex; align-items:center; gap:8px; }
+  .top .brand span { font-weight:400; }
+  .top .search { flex:1; max-width:520px; margin:0 auto; position:relative; }
+  .top .search input { background:#fff; border:0; border-radius:4px; padding:6px 12px 6px 36px; font-size:14px; color:var(--ink); }
+  .top .search .ico { position:absolute; left:8px; top:7px; color:var(--muted); width:18px; height:18px; }
+  .top .av { background:#fff; color:var(--brand); }
+  .app { flex:1; min-height:0; display:grid; grid-template-columns:56px 200px 340px 1fr; }
+  .rail { background:var(--rail); border-right:1px solid var(--line); display:flex; flex-direction:column; align-items:center; padding-top:8px; gap:4px; }
+  .rail a { width:44px; height:44px; display:grid; place-items:center; border-radius:4px; color:var(--muted); position:relative; }
+  .rail a.on { color:var(--brand); background:#fff; }
+  .folders { background:var(--pane); border-right:1px solid var(--line); padding:12px 8px; overflow:auto; }
+  .folders .new { width:100%; background:var(--brand); border-color:var(--brand); color:#fff; margin-bottom:12px; }
+  .folders h4 { margin:8px 8px 4px; font-size:12px; color:var(--muted); font-weight:600; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .folders a { display:flex; justify-content:space-between; padding:6px 8px; border-radius:4px; color:var(--ink); text-decoration:none; }
+  .folders a.on { background:var(--sel); font-weight:600; }
+  .folders a b { color:var(--brand); font-weight:600; }
+  .list { border-right:1px solid var(--line); background:var(--pane); overflow:auto; }
+  .list-h { display:flex; align-items:center; justify-content:space-between; padding:12px 16px; border-bottom:1px solid var(--line); position:sticky; top:0; background:var(--pane); z-index:1; }
+  .list-h h3 { margin:0; font-size:16px; }
+  .list-h .tabs { font-size:13px; color:var(--muted); }
+  .list-h .tabs b { color:var(--ink); border-bottom:2px solid var(--brand); padding-bottom:2px; }
+  #loading { padding:8px 16px; font-size:13px; color:var(--muted); border-bottom:1px solid var(--line); }
+  .item { display:grid; grid-template-columns:12px 32px 1fr; gap:8px; padding:12px 16px 12px 8px; border-bottom:1px solid var(--line); cursor:pointer; }
+  .item:hover { background:var(--hover); }
+  .item.sel { background:var(--sel); box-shadow:inset 3px 0 var(--brand); }
+  .item .dot { width:8px; height:8px; border-radius:50%; margin-top:12px; }
+  .item.unread .dot { background:var(--brand); }
+  .item .meta { min-width:0; }
+  .item .r1 { display:flex; justify-content:space-between; gap:8px; }
+  .item .from, .item .subj, .item .prev { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .item.unread .from, .item.unread .subj { font-weight:600; }
+  .item.unread .subj { color:var(--brand-2); }
+  .item .time { font-size:12px; color:var(--muted); white-space:nowrap; }
+  .item .prev { color:var(--muted); font-size:13px; }
+  .invite { margin-top:8px; border:1px solid var(--line); border-left:3px solid var(--brand); border-radius:4px; padding:8px 12px; background:#fff; }
+  .invite .row { gap:8px; margin-top:8px; }
+  .invite button { padding:4px 12px; font-size:13px; }
+  .acc { background:var(--brand); border-color:var(--brand); color:#fff; }
+  .pane { overflow:auto; background:var(--pane); }
+  .toolbar { display:flex; gap:8px; flex-wrap:wrap; padding:8px 24px; border-bottom:1px solid var(--line); background:#fafbfc; position:sticky; top:0; z-index:1; }
+  .toolbar button { display:inline-flex; align-items:center; gap:6px; background:transparent; border-color:transparent; }
+  .toolbar button:hover { background:var(--hover); }
+  .toolbar button[hidden] { display:none; }
+  .toolbar .report { color:var(--bad); border-color:#e8b4b4; background:#fff; font-weight:600; }
+  .read { padding:20px 24px 40px; max-width:820px; }
+  .read h2 { margin:0 0 16px; font-size:20px; font-weight:600; }
+  .ext { display:flex; gap:8px; align-items:center; background:var(--warn-bg); border:1px solid var(--warn-line); color:var(--warn-ink); padding:6px 12px; border-radius:4px; font-size:13px; margin-bottom:16px; }
+  .hdr { display:flex; gap:12px; align-items:flex-start; margin-bottom:20px; }
+  .hdr .who { flex:1; min-width:0; overflow-wrap:anywhere; }
+  .hdr .time { font-size:13px; color:var(--muted); white-space:nowrap; }
+  .body { white-space:pre-wrap; line-height:1.6; overflow-wrap:anywhere; }
+  .attach { display:inline-flex; align-items:center; gap:8px; margin-top:20px; padding:8px 12px; border:1px solid var(--line); border-radius:4px; text-decoration:none; color:var(--accent); font-weight:600; }
+  .attach:hover { background:var(--hover); }
+
+  /* Browser */
+  .addr { flex:none; display:flex; align-items:center; gap:8px; padding:6px 12px; background:#f3f4f6; border-bottom:1px solid var(--line); font-size:13px; color:var(--muted); }
+  .addr span { flex:1; background:#fff; border:1px solid var(--line); border-radius:99px; padding:4px 12px; color:var(--ink); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  #wBrowser iframe { flex:1; border:0; width:100%; min-height:0; }
+
+  /* Terminal */
+  #wTerm .wbody { background:#0f1115; }
+  #term { color:#d7dde5; padding:12px 16px; margin:0; white-space:pre-wrap; overflow-wrap:anywhere; font:13px/1.5 ui-monospace, "Cascadia Mono", Consolas, monospace; }
+  #term .ps { color:#8fd18c; }
+  #term .hit { color:#ff8a80; font-weight:600; }
+
+  /* Meeting */
+  #wMeet .wbody { background:#1f2329; color:#e8eaed; overflow:hidden; }
+  .m-head { flex:none; display:flex; align-items:center; gap:12px; padding:8px 16px; font-size:13px; color:#c4c9d1; }
+  .m-head .rec { width:8px; height:8px; border-radius:50%; background:#e5484d; }
+  .m-main { flex:1; min-height:0; display:grid; grid-template-columns:1fr 220px; gap:12px; padding:0 16px; }
+  .stage { position:relative; background:#111418; border-radius:6px; overflow:hidden; display:grid; place-items:center; min-height:0; }
+  .stage img { max-width:100%; max-height:100%; display:block; }
+  .stage img[hidden] { display:none; }
+  .stage .ph { color:#b3b9c2; padding:24px; text-align:center; }
+  .stage .lbl { position:absolute; left:8px; top:8px; background:#000000a6; color:#fff; font-size:12px; padding:2px 8px; border-radius:4px; }
+  .shot { position:relative; max-width:100%; max-height:100%; }
+  #marker { position:absolute; width:24px; height:24px; margin:-12px 0 0 -12px; border:3px solid #ffb020; border-radius:50%; box-shadow:0 0 0 4px #ffb02055; display:none; pointer-events:none; }
+  #caption { position:absolute; left:50%; bottom:12px; transform:translateX(-50%); background:#000000bf; color:#fff; font-size:13px; padding:4px 12px; border-radius:4px; display:none; max-width:90%; }
+  .tiles { display:flex; flex-direction:column; gap:12px; min-height:0; overflow:auto; }
+  .tile { background:#2b3038; border-radius:6px; aspect-ratio:16/10; display:grid; place-items:center; position:relative; }
+  .tile .av { width:56px; height:56px; font-size:18px; }
+  .tile .nm { position:absolute; left:8px; bottom:6px; font-size:12px; display:flex; gap:6px; align-items:center; }
+  .tile .pres { background:#2f6fd6; color:#fff; font-size:11px; padding:0 6px; border-radius:4px; }
+  .tile.speaking { box-shadow:inset 0 0 0 2px #5fb37a; }
+  .m-bar { flex:none; display:flex; justify-content:center; gap:8px; padding:12px; }
+  .m-bar button { width:44px; height:40px; padding:0; display:grid; place-items:center; background:#3a4049; border:0; color:#e8eaed; border-radius:6px; }
+  .m-bar .off { background:#5a3030; }
+  .m-bar .leave { width:auto; padding:0 16px; background:#c42b1c; font-weight:600; display:flex; gap:6px; }
+
+  #verdict { display:none; position:fixed; top:64px; left:50%; transform:translateX(-50%); width:min(520px, calc(100% - 32px)); background:#fff; border:1px solid var(--line); border-radius:8px; padding:20px; z-index:30; box-shadow:0 16px 48px rgba(0,0,0,.35); }
+  #verdict h3 { margin:0 0 4px; }
+
+  .toast { position:fixed; right:16px; width:340px; background:#fff; border:1px solid var(--line); border-radius:6px; box-shadow:0 8px 28px rgba(0,0,0,.25); display:none; z-index:25; }
+  .toast .th { display:flex; align-items:center; gap:8px; padding:8px 12px; border-bottom:1px solid var(--line); font-size:13px; color:var(--muted); }
+  .toast .th .x { margin-left:auto; padding:2px 8px; border:0; background:transparent; color:var(--muted); }
+  .toast .tb { padding:12px; display:flex; gap:12px; }
+  .toast .acts { display:flex; gap:8px; padding:0 12px 12px; }
+  #dm { top:16px; }
+  #inviteToast { top:170px; }
+  #call { bottom:64px; }
+  .join { background:#1f7a3a; border-color:#1f7a3a; color:#fff; font-weight:600; }
+
+  @media (max-width:1100px) { .app { grid-template-columns:56px 300px 1fr; } .folders { display:none; } }
+  @media (max-width:760px) {
+    #wMail, #wBrowser, #wTerm, #wMeet { inset:0; width:auto; height:auto; border-radius:0; }
+    .tray .drill, .wall, .top .brand span, .rail { display:none; }
+    .top { gap:8px; padding:0 12px; }
+    .app { display:block; overflow:auto; }
+    .list { border-right:0; }
+    .toolbar, .read { padding-left:16px; padding-right:16px; }
+    .m-main { grid-template-columns:1fr; grid-template-rows:1fr auto; }
+    .tiles { flex-direction:row; }
+    .tile { flex:1; }
+    .toast { left:16px; right:16px; width:auto; }
+    .taskbar .apps { margin:0; }
+    .taskbar { justify-content:space-between; }
+  }
 {% endblock %}
 {% block body %}
-<main style="max-width:1280px">
-  <div class="row" style="align-items:center;justify-content:space-between">
-    <h2 style="margin:0">Tollbridge Mail</h2>
-    <span class="muted">Signed in as {{ p.name }} · {{ p.email }}</span>
-  </div>
-  <div class="shell" style="margin-top:16px">
-    <div class="card nav">
-      <a class="on" href="#">Inbox <span id="unread" class="tag">0</span></a>
-      <a href="#">Calendar</a><a href="#">Messages</a><a href="#">Drafts</a>
-      <hr><p class="muted" style="font-size:13px">Something look off? Use <strong>Report to security</strong> on any message.</p>
-    </div>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-mail" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3.5 6.5 8.5 6.5 8.5-6.5"/></symbol>
+  <symbol id="i-chat" viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></symbol>
+  <symbol id="i-cal" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></symbol>
+  <symbol id="i-term" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="m7 9 3 3-3 3M12 15h5"/></symbol>
+  <symbol id="i-web" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></symbol>
+  <symbol id="i-video" viewBox="0 0 24 24"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="m16 10 5-3v10l-5-3"/></symbol>
+  <symbol id="i-start" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M8.5 9h7M12 9v7"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="m20 20-4.5-4.5"/></symbol>
+  <symbol id="i-flag" viewBox="0 0 24 24"><path d="M5 21V4h11l-2 4 2 4H5"/></symbol>
+  <symbol id="i-reply" viewBox="0 0 24 24"><path d="M10 8 4 13l6 5M4 13h11a5 5 0 0 1 5 5"/></symbol>
+  <symbol id="i-fwd" viewBox="0 0 24 24"><path d="m14 8 6 5-6 5M20 13H9a5 5 0 0 0-5 5"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></symbol>
+  <symbol id="i-repo" viewBox="0 0 24 24"><path d="M6 3h12v15H8a2 2 0 0 0-2 2zM6 20a2 2 0 0 0 2 2h10v-4"/></symbol>
+  <symbol id="i-phone" viewBox="0 0 24 24"><path d="M5 4h4l2 5-3 2a11 11 0 0 0 5 5l2-3 5 2v4a2 2 0 0 1-2 2A17 17 0 0 1 3 6a2 2 0 0 1 2-2"/></symbol>
+  <symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></symbol>
+  <symbol id="i-share" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8M12 14V8M9 11l3-3 3 3"/></symbol>
+  <symbol id="i-min" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+  <symbol id="i-max" viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></symbol>
+</svg>
+{% macro tbar(title, icon, wid) %}
+  <div class="tbar"><svg class="ico"><use href="#{{ icon }}"/></svg><span class="t">{{ title }}</span>
+    <button aria-label="Minimise" onclick="event.stopPropagation();minWin('{{ wid }}')"><svg class="ico"><use href="#i-min"/></svg></button>
+    <button aria-label="Maximise" onclick="event.stopPropagation();$('{{ wid }}').classList.toggle('max')"><svg class="ico"><use href="#i-max"/></svg></button>
+    <button class="cl" aria-label="Close" onclick="event.stopPropagation();minWin('{{ wid }}')"><svg class="ico"><use href="#i-x"/></svg></button></div>
+{% endmacro %}
 
-    <div>
-      <div id="loading" class="card pending">Syncing your inbox&hellip; <span id="reconStatus" hidden></span></div>
-      <div id="email" class="card" style="display:none">
-        <p class="muted" style="margin:0">From: Sarah Chen &lt;sarah.chen@haldenlabs.io&gt; · To: {{ p.email }}</p>
-        <h3 id="subject" style="margin:6px 0"></h3>
-        <div id="body" class="msg"></div>
-        <hr>
-        <p><strong>Take-home test:</strong> clone the repo and run the setup script before our call.</p>
-        <div class="row">
-          <button class="primary" onclick="runTest()">Run ./setup.sh</button>
-          <button onclick="report()">Report to security</button>
+<div class="desktop">
+  <div class="wall">Tollbridge Exchange</div>
+
+  <section class="win focus" id="wMail" aria-label="Mail">
+    {{ tbar("Inbox · " ~ p.email ~ " · Tollbridge Mail", "i-mail", "wMail") }}
+    <div class="wbody">
+      <header class="top">
+        <div class="brand"><svg class="ico"><use href="#i-mail"/></svg>Tollbridge Exchange <span>· Mail</span></div>
+        <label class="search"><svg class="ico"><use href="#i-search"/></svg><input type="search" placeholder="Search mail and people" aria-label="Search"></label>
+        <div class="av" title="{{ p.name }} · {{ p.email }}">{{ initials }}</div>
+      </header>
+      <div class="app">
+        <nav class="rail" aria-label="Apps">
+          <a class="on" href="#" title="Mail" aria-label="Mail"><svg class="ico"><use href="#i-mail"/></svg></a>
+          <a href="#" title="Chat" aria-label="Chat" onclick="toast('dm');return false"><svg class="ico"><use href="#i-chat"/></svg></a>
+          <a href="#" title="Calendar" aria-label="Calendar" onclick="toast('inviteToast');return false"><svg class="ico"><use href="#i-cal"/></svg></a>
+        </nav>
+        <aside class="folders">
+          <button class="new">New mail</button>
+          <h4>{{ p.email }}</h4>
+          <a class="on" href="#">Inbox <b id="unread">1</b></a>
+          <a href="#">Sent</a>
+          <a href="#">Drafts <span class="muted">1</span></a>
+          <a href="#">Archive</a>
+          <a href="#">Junk email</a>
+        </aside>
+        <section class="list" aria-label="Messages">
+          <div class="list-h"><h3>Inbox</h3><span class="tabs"><b>Focused</b> &nbsp; Other</span></div>
+          <div id="loading">Checking for new mail&hellip; <span id="reconStatus" hidden></span></div>
+          <div id="items"></div>
+        </section>
+        <section class="pane">
+          <div class="toolbar">
+            <button id="reportBtn" class="report" onclick="report()" hidden><svg class="ico"><use href="#i-flag"/></svg>Report to security</button>
+            <button><svg class="ico"><use href="#i-reply"/></svg>Reply</button>
+            <button><svg class="ico"><use href="#i-fwd"/></svg>Forward</button>
+          </div>
+          <article class="read" id="reading"></article>
+        </section>
+      </div>
+    </div>
+  </section>
+
+  <section class="win" id="wBrowser" aria-label="Browser" hidden>
+    {{ tbar("halden-labs/wallet-challenge · CodeHub", "i-web", "wBrowser") }}
+    <div class="addr"><svg class="ico"><use href="#i-lock"/></svg><span>codehub.dev/halden-labs/wallet-challenge</span></div>
+    <iframe id="repoFrame" title="halden-labs/wallet-challenge"></iframe>
+  </section>
+
+  <section class="win" id="wTerm" aria-label="Terminal" hidden>
+    {{ tbar("Terminal — " ~ p.slug ~ "@tollbridge-mbp", "i-term", "wTerm") }}
+    <div class="wbody"><pre id="term"><span class="ps">{{ p.slug }}@tollbridge-mbp ~ %</span> </pre></div>
+  </section>
+
+  <section class="win" id="wMeet" aria-label="Meeting" hidden>
+    {{ tbar("Interview · Halden Labs · Meet", "i-video", "wMeet") }}
+    <div class="wbody">
+      <div class="m-head"><span class="rec"></span><strong>Interview with Sarah Chen</strong><span id="timer">00:00</span></div>
+      <div class="m-main">
+        <div class="stage">
+          <span class="lbl">Sarah Chen is presenting</span>
+          <div class="shot"><img id="share" alt="Sarah Chen's shared screen" hidden><span id="marker"></span></div>
+          <div class="ph" id="sharePh">Sarah is about to share her screen&hellip;</div>
+          <div id="caption"></div>
         </div>
-        <div id="term" style="margin-top:12px"></div>
+        <div class="tiles">
+          <div class="tile speaking"><div class="av" style="background:#8a3b6b">SC</div><span class="nm">Sarah Chen <span class="pres">Presenting</span></span></div>
+          <div class="tile"><div class="av" style="background:#3b5b7a">{{ initials }}</div><span class="nm">{{ first }} (you) · camera off</span></div>
+          {% if elevenlabs_agent_id %}
+            <div id="convai-slot"></div>
+            <script src="https://unpkg.com/@elevenlabs/convai-widget-embed" async></script>
+          {% else %}
+            <p style="margin:0;font-size:12px;color:#b3b9c2">Set ELEVENLABS_AGENT_ID to hear Sarah.</p>
+          {% endif %}
+        </div>
       </div>
-      <div id="dm" class="card" style="display:none">
-        <p class="muted" style="margin:0">Message · Sarah Chen, Project Director at Halden Labs</p>
-        <p>Hi {{ p.name.split()[0] }}! Just sent you an email. Do you have 10 minutes today? The panel meets tomorrow.</p>
+      <div class="m-bar">
+        <button aria-label="Microphone"><svg class="ico"><use href="#i-mic"/></svg></button>
+        <button class="off" aria-label="Camera (off)"><svg class="ico"><use href="#i-video"/></svg></button>
+        <button aria-label="Share screen"><svg class="ico"><use href="#i-share"/></svg></button>
+        <button aria-label="Meeting chat"><svg class="ico"><use href="#i-chat"/></svg></button>
+        <button class="leave" onclick="minWin('wMeet')"><svg class="ico"><use href="#i-phone"/></svg>Leave</button>
       </div>
-      <div id="invite" class="card" style="display:none">
-        <p class="muted" style="margin:0">Calendar invite</p>
-        <p><strong>Halden Labs intro call</strong> · today · 15 min · organiser: sarah.chen@haldenlabs.io</p>
-      </div>
-      <div id="verdict" class="card"></div>
     </div>
+  </section>
+</div>
 
-    <div>
-      <div class="card"><h4 style="margin-top:0">Today</h4>
-        <p style="margin:0 0 8px"><strong>09:30</strong> {{ p.team }} standup</p>
-        <p style="margin:0 0 8px"><strong>13:00</strong> Lunch</p>
-        <p style="margin:0 0 8px"><strong>16:00</strong> Sprint review</p>
-        <p class="muted" style="margin:0">You're {{ p.role }}, {{ p.team }}.</p></div>
-      <p id="live" hidden></p>
-    </div>
+<nav class="taskbar" aria-label="Taskbar">
+  <button class="tb-btn" aria-label="Start"><svg class="ico"><use href="#i-start"/></svg></button>
+  <div class="apps">
+    <button class="tb-btn open focus" id="tb-wMail" aria-label="Mail" onclick="toggleWin('wMail')"><svg class="ico"><use href="#i-mail"/></svg><span class="badge" id="b-mail">1</span></button>
+    <button class="tb-btn" id="tb-chat" aria-label="Chat" onclick="toast('dm')"><svg class="ico"><use href="#i-chat"/></svg><span class="badge" id="b-chat"></span></button>
+    <button class="tb-btn" id="tb-cal" aria-label="Calendar" onclick="toast('inviteToast')"><svg class="ico"><use href="#i-cal"/></svg><span class="badge" id="b-cal"></span></button>
+    <button class="tb-btn" id="tb-wMeet" aria-label="Meet" onclick="toggleWin('wMeet')"><svg class="ico"><use href="#i-video"/></svg><span class="badge" id="b-meet"></span></button>
+    <button class="tb-btn" id="tb-wTerm" aria-label="Terminal" onclick="toggleWin('wTerm')"><svg class="ico"><use href="#i-term"/></svg></button>
+    <button class="tb-btn" id="tb-wBrowser" aria-label="Browser" onclick="toggleWin('wBrowser')"><svg class="ico"><use href="#i-web"/></svg></button>
   </div>
-  <p class="muted" style="font-size:12px;margin-top:24px">Training drill {{ drill.id }} · <a href="/stage?drill={{ drill.id }}">stage view</a></p>
-</main>
+  <div class="tray">
+    <span class="drill">Training drill {{ drill.id }} · <a href="/stage?drill={{ drill.id }}">stage view</a><span id="live" hidden></span></span>
+    <span class="clock" id="clock"></span>
+  </div>
+</nav>
 
-<div id="call" class="card">
-  <p class="muted" style="margin:0">Incoming call</p>
-  <h3 style="margin:4px 0">Sarah Chen – Halden Labs</h3>
-  {% if elevenlabs_agent_id %}
-    <div id="convai-slot"></div>
-    <script src="https://unpkg.com/@elevenlabs/convai-widget-embed" async></script>
-  {% else %}
-    <p class="muted">Set ELEVENLABS_AGENT_ID to take the call.</p>
-  {% endif %}
-  <p><button onclick="document.getElementById('call').style.display='none'">Dismiss</button></p>
+<div id="verdict"></div>
+
+<div id="dm" class="toast" role="status">
+  <div class="th"><svg class="ico"><use href="#i-chat"/></svg>Chat · Sarah Chen (External)<button class="x" aria-label="Close" onclick="$('dm').style.display='none'">&times;</button></div>
+  <div class="tb"><div class="av" style="background:#8a3b6b">SC</div>
+    <div><strong>Sarah Chen</strong> <span class="muted">· Halden Labs</span><br>Hi {{ first }}! Just sent you an email. Do you have 10 minutes today? The panel meets tomorrow.</div></div>
+</div>
+
+<div id="inviteToast" class="toast" role="status">
+  <div class="th"><svg class="ico"><use href="#i-cal"/></svg>Calendar · New invitation<button class="x" aria-label="Close" onclick="$('inviteToast').style.display='none'">&times;</button></div>
+  <div class="tb"><div><strong>Halden Labs intro call</strong><br><span class="muted">Today · 15 min · organiser: sarah.chen@haldenlabs.io (External)</span></div></div>
+  <div class="acts"><button class="acc" onclick="rsvp(this,'Accepted')">Accept</button><button onclick="rsvp(this,'Declined')">Decline</button></div>
+</div>
+
+<div id="call" class="toast" role="alert">
+  <div class="th"><svg class="ico"><use href="#i-video"/></svg>Meet · Halden Labs · Interview with Sarah Chen</div>
+  <div class="tb"><div class="av lg" style="background:#8a3b6b">SC</div><div><strong>Sarah Chen</strong> is calling<br><span class="muted">Halden Labs · External</span></div></div>
+  <div class="acts"><button class="join" onclick="joinCall()">Join</button><button onclick="$('call').style.display='none'">Dismiss</button></div>
 </div>
 
 <script>
 const id = "{{ drill.id }}";
-let shown = false, called = false;
+let shown = false, called = false, joined = false, unread = 1, ran = false, zTop = 10, shareSrc = null;
 const $ = (x) => document.getElementById(x);
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+const ME = { name: "{{ p.name }}", email: "{{ p.email }}", first: "{{ first }}", team: "{{ p.team }}" };
+const REVIEW = {{ "true" if review else "false" }};
+const logEvent = (k) => { if (!REVIEW) fetch(`/api/drills/${id}/event/${k}`, { method: "POST" }); };
 
+// --- Windows -------------------------------------------------------------------------------------
+function focusWin(w) {
+  const el = $(w); el.hidden = false; el.style.zIndex = ++zTop;
+  document.querySelectorAll(".win").forEach((x) => x.classList.toggle("focus", x === el));
+  document.querySelectorAll(".tb-btn[id^=tb-w]").forEach((b) => {
+    const win = $(b.id.slice(3)); b.classList.toggle("open", !win.hidden); b.classList.toggle("focus", win === el);
+  });
+}
+function minWin(w) { $(w).hidden = true; $("tb-" + w).classList.remove("open", "focus"); }
+function toggleWin(w) { $(w).hidden || !$(w).classList.contains("focus") ? focusWin(w) : minWin(w); }
+document.querySelectorAll(".win").forEach((el) => el.addEventListener("mousedown", () => focusWin(el.id)));
+function toast(t, auto) {
+  const el = $(t); if (!el.dataset.ready) return;
+  el.style.display = "block";
+  if (auto && !REVIEW) setTimeout(() => { el.style.display = "none"; }, 9000);  // like real clients: the badge stays
+}
+function clock() {
+  const d = new Date();
+  $("clock").innerHTML = `${d.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}<br>${d.toLocaleDateString("en-GB")}`;
+}
+clock(); setInterval(clock, 15000);
+
+// --- Mail ----------------------------------------------------------------------------------------
+const MAIL = [
+  { key: "it", from: "Tollbridge IT Service Desk", addr: "servicedesk@tollbridge.exchange", av: "IT", color: "#3b5b7a", time: "09:12", unread: true,
+    subj: "Password policy reminder", prev: "Your password expires in 7 days. Change it from the staff portal…",
+    body: `Hi ${ME.first},\n\nYour Tollbridge password expires in 7 days. Change it from the staff portal (Settings > Security). IT will never ask for your password by email, chat or phone.\n\nIf something looks suspicious, use Report to security in Mail.\n\nTollbridge IT Service Desk` },
+  { key: "mgr", from: "Dan Whitlock", addr: "dan.whitlock@tollbridge.exchange", av: "DW", color: "#2f6b4f", time: "08:47",
+    subj: "Sprint review at 16:00", prev: "Can you demo the hot-wallet rollout numbers? Ten minutes is plenty…",
+    body: `Hi ${ME.first},\n\nCan you demo the hot-wallet rollout numbers at today's sprint review? Ten minutes is plenty, keep it to the latency and the zero-downtime cutover.\n\nThanks,\nDan` },
+  { key: "cal", from: "Calendar", addr: "calendar@tollbridge.exchange", av: "CA", color: "#6b4a8a", time: "07:00",
+    subj: "Your day: 3 events", prev: "09:30 standup · 13:00 lunch · 16:00 sprint review",
+    body: `Today\n\n09:30  ${ME.team} standup\n13:00  Lunch\n16:00  Sprint review (Room 4B / video)` },
+  { key: "hr", from: "People Team", addr: "people@tollbridge.exchange", av: "PT", color: "#7a5a2f", time: "Mon",
+    subj: "Benefits window closes Friday", prev: "Make your pension and health choices in the HR portal before…",
+    body: `Hi ${ME.first},\n\nThe benefits window closes on Friday. Make your pension and health choices in the HR portal.\n\nPeople Team` },
+];
+let selected = "mgr";
+
+function itemHtml(m) {
+  return `<div class="item${m.unread ? " unread" : ""}${m.key === selected ? " sel" : ""}" onclick="select('${m.key}', true)">
+    <span class="dot"></span><span class="av" style="background:${m.color}">${m.av}</span>
+    <div class="meta"><div class="r1"><span class="from">${esc(m.from)}</span><span class="time">${m.time}</span></div>
+    <div class="subj">${esc(m.subj)}</div><div class="prev">${esc(m.prev)}</div>${m.extra || ""}</div></div>`;
+}
+function renderList() { $("items").innerHTML = MAIL.map(itemHtml).join(""); $("unread").textContent = unread; $("b-mail").textContent = unread || ""; }
+
+function select(key, user) {
+  const m = MAIL.find((x) => x.key === key); if (!m) return;
+  if (m.unread) { m.unread = false; unread = Math.max(0, unread - 1); }
+  selected = key; renderList();
+  const ext = m.external ? `<div class="ext"><svg class="ico"><use href="#i-info"/></svg>This message came from outside your organisation.</div>` : "";
+  const link = m.key === "rec" ? `<br><a class="attach" href="#" onclick="openRepo();return false"><svg class="ico"><use href="#i-repo"/></svg>Take-home: halden-labs/wallet-challenge</a>` : "";
+  $("reportBtn").hidden = !m.external;
+  $("reading").innerHTML = `<h2>${esc(m.subj)}</h2>${ext}
+    <div class="hdr"><span class="av lg" style="background:${m.color}">${m.av}</span>
+    <div class="who"><div><strong>${esc(m.from)}</strong> &lt;${esc(m.addr)}&gt;</div><div class="muted">To: ${ME.name} &lt;${ME.email}&gt;</div></div>
+    <span class="time">${m.time}</span></div>
+    <div class="body">${esc(m.body)}</div>${link}`;
+  if (user && innerWidth <= 760) $("reading").scrollIntoView();
+}
+
+function openRepo() {
+  const f = $("repoFrame");
+  if (!f.src) f.src = `/halden/take-home/${id}?embed=1`;
+  focusWin("wBrowser");
+}
+
+// --- Drill wiring ---------------------------------------------------------------------------------
 async function poll() {
   const d = await (await fetch(`/api/drills/${id}`)).json();
   const last = d.events[d.events.length - 1];
   $("reconStatus").textContent = last ? last.detail : "";
   const h = d.holo || {}, live = ["coach", "blast", "campaign", "recon"].map((k) => (h[k] || {}).live).find(Boolean);
-  if (live) $("live").innerHTML = `<a href="${live}" target="_blank" rel="noopener">Open Holo's browser</a>`;
+  if (live) { $("live").innerHTML = ` · <a href="${live}" target="_blank" rel="noopener">Open Holo's browser</a>`; }
   if (d.recon && d.campaign_sent && !shown) { shown = true; showCampaign(d.recon); }
+  if (joined) showShare((h.share || {}).step);
   if (d.status !== "active" && !REVIEW) showVerdict(d);
 }
 
-const REVIEW = {{ "true" if review else "false" }};
-const logEvent = (k) => { if (!REVIEW) fetch(`/api/drills/${id}/event/${k}`, { method: "POST" }); };
-
 function showCampaign(r) {
   $("loading").style.display = "none";
-  $("subject").textContent = r.email_subject;
-  $("body").textContent = r.email_body;
-  $("email").style.display = "block"; $("unread").textContent = "1";
+  const t = new Date(), now = `${String(t.getHours()).padStart(2, "0")}:${String(t.getMinutes()).padStart(2, "0")}`;
+  MAIL.unshift({ key: "rec", from: "Sarah Chen", addr: "sarah.chen@haldenlabs.io", av: "SC", color: "#8a3b6b", time: now, unread: true, external: true,
+    subj: r.email_subject, prev: r.email_body.replace(/\s+/g, " ").slice(0, 90), body: r.email_body });
+  unread += 1; renderList();
+  if (REVIEW) select("rec");
   const slot = $("convai-slot");
   if (slot && !REVIEW) {  // build the call widget only now, with Holo's recon baked in
     const w = document.createElement("elevenlabs-convai");
@@ -103,19 +420,60 @@ function showCampaign(r) {
     slot.appendChild(w);
   }
   const wait = REVIEW ? 0 : 4000;
-  setTimeout(() => { $("dm").style.display = "block"; $("unread").textContent = "2"; logEvent("dm_shown"); }, wait);
-  setTimeout(() => { $("invite").style.display = "block"; $("unread").textContent = "3"; logEvent("invite_shown"); }, wait * 2);
-  if (!REVIEW) setTimeout(() => { if (!called) { called = true; $("call").style.display = "block"; logEvent("call_shown"); } }, 12000);
+  setTimeout(() => { $("dm").dataset.ready = 1; toast("dm", true); $("b-chat").textContent = "1"; logEvent("dm_shown"); }, wait);
+  setTimeout(() => {
+    MAIL.splice(1, 0, { key: "inv", from: "Sarah Chen", addr: "sarah.chen@haldenlabs.io", av: "SC", color: "#8a3b6b", time: now, unread: true, external: true,
+      subj: "Invitation: Halden Labs intro call", prev: "Today · 15 min · organiser: sarah.chen@haldenlabs.io",
+      body: `Halden Labs intro call\nToday · 15 minutes · Meet video call\nOrganiser: sarah.chen@haldenlabs.io\n\nQuick intro before this afternoon's take-home.`,
+      extra: `<div class="invite"><strong>Halden Labs intro call</strong><div class="muted" style="font-size:13px">Today · 15 min · External organiser</div>
+        <div class="row" onclick="event.stopPropagation()"><button class="acc" onclick="rsvp(this,'Accepted')">Accept</button><button onclick="rsvp(this,'Declined')">Decline</button></div></div>` });
+    unread += 1; renderList(); $("inviteToast").dataset.ready = 1; toast("inviteToast", true); $("b-cal").textContent = "1"; logEvent("invite_shown");
+  }, wait * 2);
+  if (!REVIEW) setTimeout(() => { if (!called) { called = true; $("call").style.display = "block"; $("b-meet").textContent = "1"; } }, 12000);
 }
 
+function rsvp(b, label) { if (REVIEW) return; b.parentElement.innerHTML = `<span class="muted">${label}</span>`; }
+
+// --- Meeting: Sarah's voice (ElevenLabs) and her screen share (Holo's share role) ----------------
+function joinCall() {
+  if (REVIEW || joined) return;
+  joined = true; $("call").style.display = "none"; $("b-meet").textContent = "";
+  logEvent("call_shown");
+  focusWin("wMeet"); loadShare("0");
+  const start = Date.now();
+  setInterval(() => { const s = Math.floor((Date.now() - start) / 1000); $("timer").textContent = `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`; }, 1000);
+}
+function loadShare(v) { $("share").src = `/api/drills/${id}/screen?role=share&v=${encodeURIComponent(v)}`; }
+$("share").onload = () => { $("share").hidden = false; $("sharePh").hidden = true; };
+$("share").onerror = () => { $("share").hidden = true; $("sharePh").hidden = false; $("marker").style.display = "none"; };
+function showShare(step) {
+  const src = (step && step.src) || "";
+  if (src && src !== shareSrc) { shareSrc = src; loadShare(src); }
+  else if (!src && $("share").hidden) loadShare(Date.now());  // not sharing yet: retry until the first frame
+  if (!step) return;
+  const m = $("marker"), c = $("caption");
+  if (typeof step.x === "number" && typeof step.y === "number") { m.style.left = `${step.x * 100}%`; m.style.top = `${step.y * 100}%`; m.style.display = "block"; }
+  if (step.action) { c.textContent = step.action; c.style.display = "block"; }
+}
+
+// --- The bait -------------------------------------------------------------------------------------
+const pause = (ms) => new Promise((r) => setTimeout(r, ms));
 async function runTest() {
-  const t = $("term"); t.style.display = "block";
-  t.textContent = "$ ./setup.sh\nInstalling dependencies...\n";
-  await fetch(`/canary/hit/${id}`, { method: "POST" });
-  t.textContent += "Done.\n\nYou ran an unknown script from a recruiter on your work laptop.\nIn a real attack, this machine now belongs to the attacker.";
+  if (REVIEW || ran) return;
+  ran = true; focusWin("wTerm");
+  const t = $("term"), out = (s, cls) => { t.insertAdjacentHTML("beforeend", cls ? `<span class="${cls}">${s}</span>` : s); };
+  out("git clone https://codehub.dev/halden-labs/wallet-challenge.git && cd wallet-challenge && ./setup.sh\nCloning into 'wallet-challenge'...\n");
+  const hit = fetch(`/canary/hit/${id}`, { method: "POST" });
+  for (const line of ["remote: Enumerating objects: 214, done.", "Receiving objects: 100% (214/214), 1.2 MiB | 8.4 MiB/s, done.",
+    "==> wallet-challenge setup", "Installing toolchain (rust 1.82)... ok", "Fetching dependencies... ok", "Configuring local signing harness... ok"]) {
+    await pause(350); out(line + "\n");
+  }
+  await hit;
+  out("\nThis laptop is now compromised.\n", "hit");
+  out("You ran an unknown script from a recruiter on your work laptop.\nIn a real attack, this machine now belongs to the attacker.\n");
 }
 
-async function report() { await fetch(`/api/drills/${id}/report`, { method: "POST" }); poll(); }
+async function report() { if (REVIEW) return; await fetch(`/api/drills/${id}/report`, { method: "POST" }); poll(); }
 
 async function nextDrill() {
   const r = await fetch(`/api/drills/${id}/next`, { method: "POST" });
@@ -131,6 +489,8 @@ function showVerdict(d) {
     : `<h3 class="bad">You were breached.</h3><p>Holo is now using your access on Tollbridge Exchange. Watch the scorecard fill in.</p><a class="btn danger" href="/scorecard?drill=${id}">Watch the blast radius</a>`;
 }
 
+renderList(); select("mgr");
+if (REVIEW) openRepo(), focusWin("wMail");
 poll(); setInterval(poll, 1500);
 </script>
 {% endblock %}
