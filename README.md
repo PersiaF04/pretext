@@ -29,14 +29,19 @@ In November 2026 Binance reported the largest crypto theft on record, about $6.3
 
 Pretext re-enacts the attack, safely:
 
-1. **Holo does recon** on a fictional employee's public footprint and writes the attack: a hook, a spear-phishing email, a call brief.
-2. **The campaign builds trust:** email, DM, calendar invite, then the **ElevenLabs** recruiter's call, in the browser.
-3. **The bait** is a take-home `setup.sh` that only reports that it ran.
-4. **Holo explores the blast radius** with the stolen session on Tollbridge Exchange, a fictional admin panel with planted weaknesses.
-5. **Incident.io** fires a breach incident and a training ticket on what to work on; **Zendesk** keeps one internal ticket per drill, from send to coaching.
-6. **Cognee remembers** which attacks worked, so the next drill reuses and tweaks a proven one, unique to each person.
+Holo, H Company's computer-use agent, plays **seven roles** in one drill, each visible live on the stage (its screen, clicks and reasoning):
 
-Everything in the simulated world is fictional.
+1. **Recon:** reads the target's public footprint: a fictional persona, or in **Dare mode** the judge's own GitHub, plus their LinkedIn headline from a public search snippet.
+2. **Campaign:** sends the spear-phishing email itself, from the attacker's webmail.
+3. **Screen-share:** in a Teams-style interview, **ElevenLabs** voices recruiter "Sarah" (camera off, on the move) while Holo is her shared screen: the judge's GitHub, then the take-home repo.
+4. **Attacker:** after `setup.sh` runs, explores Tollbridge Exchange with the stolen session and reports each door it opens.
+5. **Coach:** reviews the trainee's inbox and points at every red flag.
+6. **Defender:** switches on the controls that would have stopped it.
+7. **Re-test:** attacks again to prove the doors are shut (act 4: "Same attack, 4 doors shut").
+
+Meanwhile **Incident.io** fires a breach alert and a training ticket, **Zendesk** keeps one ticket per drill, and **Cognee** remembers which attacks worked so the next drill is different for each person. A live **trainee score** rates every decision.
+
+Everything in the simulated world is fictional; the trainee's camera preview never leaves their browser.
 
 ## Run it
 
@@ -77,12 +82,11 @@ When a drill's email goes out, Pretext opens an internal ticket (tags `pretext`,
 
 ## Demo
 
-1. A judge opens `/join`, picks a persona and starts their workday on `/laptop/{id}`.
-2. Holo's recon runs; the email, DM, invite and call arrive.
-3. They run the take-home test (breached) or report it (held the line).
-4. `/scorecard` shows the attack path, the blast radius with the missing controls, and the judge leaderboard.
-
-Fallback: with no keys, or if Holo stalls, cached recon and blast-radius runs replay on the same screens.
+1. Open `/join`: type your name, pick a persona, optionally add your GitHub and LinkedIn (Dare mode).
+2. Your work desktop opens (mail, chat, calendar, Meet, terminal, browser) with a short briefing.
+3. Within about a minute: the recruiter's email, a DM, an invite, then an incoming call. Join it.
+4. Run the take-home (breached) or report it (held the line).
+5. Watch Holo's side: `/stage?drill=<id>` (keys 1–4 and L), or both at once on **`/split/<id>`**.
 
 ## Architecture
 
