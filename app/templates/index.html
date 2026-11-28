@@ -4,41 +4,76 @@
 <title>Pretext · Live drill</title>
 {% include "_dark_head.html" %}
 <style>
-.hero { display: grid; grid-template-columns: 7fr 5fr; gap: 64px; align-items: end; padding-bottom: 48px; border-bottom: 1px solid var(--rule); }
+.top { display: grid; grid-template-columns: 7fr 5fr; gap: 64px; align-items: end; }
 .acts { display: flex; flex-wrap: wrap; gap: 16px; }
-.steps { list-style: none; margin: 0; padding: 0; counter-reset: s; }
-.steps li { counter-increment: s; display: grid; grid-template-columns: 40px 1fr; padding: 12px 0; border-top: 1px solid var(--rule); color: var(--ink2); }
-.steps li::before { content: "0" counter(s); font: 500 13px "IBM Plex Mono", monospace; color: var(--hit); padding-top: 4px; }
-.tag { margin: 20px 0 0; font-weight: 600; }
+.tag { margin: 0; font-weight: 600; }
+/* The evidence board: Ffion's real posts, threaded to the attack lines Holo built from them. */
+.board { position: relative; display: grid; grid-template-columns: 5fr 2fr 5fr; row-gap: 16px; margin: 56px 0 0; }
+.post, .atk { background: var(--surface); border: 1px solid var(--rule); padding: 16px 20px; position: relative; z-index: 1; }
+.post { grid-column: 1; } .atk { grid-column: 3; border-left: 4px solid var(--hit); opacity: 0; transform: translateX(12px); }
+.post small, .atk small { display: block; font: 12px "IBM Plex Mono", monospace; color: var(--ink2); margin-bottom: 6px; }
+.atk b { font-size: 18px; line-height: 1.3; }
+.board svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
+.board path { stroke: var(--hit); stroke-width: 2; fill: none; }
+.on .atk { opacity: 1; transform: none; transition: opacity .5s ease-out, transform .5s ease-out; }
+/* The breach: one slip, then the systems light up one by one. */
+.breach { display: grid; grid-template-columns: auto 1fr; gap: 40px; align-items: center; margin: 40px 0 0; padding: 24px 0; border-top: 2px solid var(--ink); border-bottom: 1px solid var(--rule); }
+.stamp { font: 600 clamp(2.4rem, 5vw, 4rem)/1 "IBM Plex Mono", monospace; color: var(--hit); letter-spacing: -.03em; opacity: 0; }
+.stamp small { display: block; font-size: 13px; letter-spacing: .04em; color: var(--ink2); text-transform: uppercase; margin-top: 8px; }
+.doors { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; list-style: none; margin: 0; padding: 0; }
+.doors li { border: 1px solid var(--rule); padding: 12px 14px; font-size: 14px; color: var(--ink2); transition: background .4s, color .4s, border-color .4s; }
+.doors li i { display: block; font: normal 12px "IBM Plex Mono", monospace; color: var(--safe); margin-top: 4px; opacity: 0; transition: opacity .4s .2s; }
+.doors li.hit { background: var(--hit); border-color: var(--hit); color: oklch(18% .03 245); font-weight: 600; }
+.doors li.hit i { opacity: 1; color: oklch(22% .03 245); }
+.stamp.on { opacity: 1; transition: opacity .3s; }
+.replay { font: 13px "IBM Plex Mono", monospace; color: var(--ink2); background: none; border: 0; cursor: pointer; padding: 0; margin-top: 12px; text-decoration: underline; }
+.replay:focus-visible { outline: 2px solid var(--safe); outline-offset: 2px; }
 .roles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1px; background: var(--rule); border: 1px solid var(--rule); }
 .roles div { background: var(--ground); padding: 20px 24px; color: var(--ink2); font-size: 15px; }
 .roles b { display: block; color: var(--ink); font-size: 17px; margin-bottom: 4px; }
 section { padding: 48px 0; }
 footer { display: grid; grid-template-columns: 7fr 5fr; gap: 64px; padding: 32px 0 0; border-top: 1px solid var(--rule); font-size: 15px; color: var(--ink2); }
 footer ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px 24px; }
-@media (max-width: 900px) { .hero, footer { grid-template-columns: 1fr; gap: 32px; } .roles { grid-template-columns: 1fr 1fr; } }
-@media (max-width: 520px) { .roles { grid-template-columns: 1fr; } }
+@media (max-width: 900px) { .top, footer, .breach { grid-template-columns: 1fr; gap: 24px; } .board { grid-template-columns: 1fr; } .post, .atk { grid-column: 1 !important; grid-row: auto !important; } .board svg { display: none; } .doors { grid-template-columns: 1fr 1fr; } .roles { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 520px) { .roles, .doors { grid-template-columns: 1fr; } }
+@media (prefers-reduced-motion: reduce) { .atk, .stamp, .doors li, .doors li i { transition: none !important; } }
 </style>
 </head>
 <body>
 <main class="wrap">
-  <div class="hero">
+  <div class="top">
     <div>
       <p class="kicker">Pretext · live drill</p>
       <h1>The Binance attack, rehearsed before it happens to you.</h1>
       <p class="lede">About $6 billion walked out of Binance this month through a fake job interview. Holo, H Company's computer-use agent, re-enacts it against you, safely.</p>
-      <div class="acts"><a class="btn solid" href="/join">Start a drill</a><a class="btn line" href="/stage">Open the stage</a></div>
     </div>
     <div>
-      <h2>How it works</h2>
-      <ol class="steps">
-        <li>You play an employee at a crypto exchange.</li>
-        <li>A recruiter you've never met gets in touch.</li>
-        <li>You take the bait, or you report it.</li>
-      </ol>
-      <p class="tag">ElevenLabs speaks. Holo acts. Incident.io responds. Cognee remembers.</p>
+      <div class="acts"><a class="btn solid" href="/join">Start a drill</a><a class="btn line" href="/stage">Open the stage</a></div>
+      <p class="tag" style="margin-top:20px">ElevenLabs speaks. Holo acts. Incident.io responds. Cognee remembers.</p>
     </div>
   </div>
+
+  <div class="board" id="board" aria-label="Each line of the attack, threaded to the public post it came from">
+    <div class="post" style="grid-row:1"><small>{{ p.name }} · recent post</small>“{{ p.recent_post }}”</div>
+    <div class="post" style="grid-row:2"><small>{{ p.name }} · talks</small>“{{ p.talk }}”</div>
+    <div class="post" style="grid-row:3"><small>{{ p.name }} · outside work</small>“{{ p.hook }}”</div>
+    <div class="atk" style="grid-row:1"><small>Holo's email subject</small><b>{{ demo.email_subject }}</b></div>
+    <div class="atk" style="grid-row:2"><small>Holo's opening line</small><b>{{ demo.hook }}</b></div>
+    <div class="atk" style="grid-row:3"><small>Brief for the recruiter's call</small><b>{{ demo.call_brief }}</b></div>
+    <svg aria-hidden="true"></svg>
+  </div>
+
+  <div class="breach">
+    <div>
+      <div class="stamp" id="stamp">0:18<small>{{ p.name.split()[0] }} ran the take-home test</small></div>
+      <button class="replay" id="replay" type="button">Replay</button>
+    </div>
+    <ol class="doors" id="doors" aria-label="Systems Holo reached with the stolen session">
+      <li data-k="laptop">Work laptop<i>never run a stranger's code</i></li>
+      {% for key, w in weaknesses.items() %}<li data-k="{{ key }}">{{ w.short }}<i>fix: {{ w.fix }}</i></li>{% endfor %}
+    </ol>
+  </div>
+
   <section>
     <h2>What Holo does</h2>
     <div class="roles">
@@ -50,7 +85,7 @@ footer ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: w
     <div>
       <h2>The simulated world</h2>
       <ul>
-        {% for slug, p in personas.items() %}<li><a href="/profiles/{{ slug }}">{{ p.name }}</a></li>{% endfor %}
+        {% for slug, q in personas.items() %}<li><a href="/profiles/{{ slug }}">{{ q.name }}</a></li>{% endfor %}
         <li><a href="/halden">Halden Labs</a></li>
         <li><a href="/tollbridge">Tollbridge admin</a></li>
       </ul>
@@ -58,5 +93,45 @@ footer ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: w
     <p>Everything here is fictional.</p>
   </footer>
 </main>
+<script>
+const board = document.getElementById("board"), svg = board.querySelector("svg");
+const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const wait = (ms) => new Promise((r) => setTimeout(r, reduce ? 0 : ms));
+
+function threads() {
+  const box = board.getBoundingClientRect(), posts = board.querySelectorAll(".post"), lines = board.querySelectorAll(".atk");
+  svg.setAttribute("viewBox", `0 0 ${box.width} ${box.height}`);
+  svg.innerHTML = [...posts].map((p, i) => {
+    const a = p.getBoundingClientRect(), b = lines[i].getBoundingClientRect();
+    const x1 = a.right - box.left, y1 = a.top - box.top + a.height / 2, x2 = b.left - box.left, y2 = b.top - box.top + b.height / 2;
+    return `<path d="M${x1},${y1} C${x1 + 80},${y1} ${x2 - 80},${y2} ${x2},${y2}"/><circle cx="${x1}" cy="${y1}" r="5" fill="oklch(64% .23 15)"/>`;
+  }).join("");
+  return svg.querySelectorAll("path");
+}
+
+async function play() {
+  board.classList.remove("on");
+  document.getElementById("stamp").classList.remove("on");
+  document.querySelectorAll("#doors li").forEach((li) => li.classList.remove("hit"));
+  const paths = threads(), lines = board.querySelectorAll(".atk");
+  paths.forEach((p) => { const n = p.getTotalLength(); p.style.strokeDasharray = n; p.style.strokeDashoffset = reduce ? 0 : n; });
+  for (let i = 0; i < paths.length; i++) {
+    await wait(500);
+    paths[i].style.transition = reduce ? "none" : "stroke-dashoffset .7s ease-out";
+    paths[i].style.strokeDashoffset = 0;
+    await wait(500);
+    lines[i].style.transitionDelay = "0s";
+    lines[i].style.opacity = 1; lines[i].style.transform = "none";
+  }
+  await wait(700);
+  document.getElementById("stamp").classList.add("on");
+  for (const li of document.querySelectorAll("#doors li")) { await wait(450); li.classList.add("hit"); }
+}
+
+function reset() { board.querySelectorAll(".atk").forEach((l) => { l.style.opacity = ""; l.style.transform = ""; }); }
+document.getElementById("replay").onclick = () => { reset(); play(); };
+addEventListener("resize", () => { threads().forEach((p) => { p.style.strokeDasharray = "none"; }); });
+document.fonts.ready.then(play);
+</script>
 </body>
 </html>
