@@ -259,13 +259,27 @@
           <div id="caption"></div>
         </div>
         <div class="tiles">
-          <div class="tile speaking"><div class="av" style="background:#8a3b6b">SC</div><span class="nm">Sarah Chen <span class="pres">Presenting</span></span></div>
+          <div class="tile" id="sarahTile"><div class="av" style="background:#8a3b6b">SC</div><span class="nm">Sarah Chen <span class="pres">Presenting</span></span></div>
           <div class="tile"><div class="av" style="background:#3b5b7a">{{ initials }}</div><span class="nm">{{ first }} (you) · camera off</span></div>
+          <p id="voiceNote" style="margin:0;font-size:12px;color:#b3b9c2"></p>
           {% if elevenlabs_agent_id %}
-            <div id="convai-slot"></div>
-            <script src="https://unpkg.com/@elevenlabs/convai-widget-embed" async></script>
-          {% else %}
-            <p style="margin:0;font-size:12px;color:#b3b9c2">Set ELEVENLABS_AGENT_ID to hear Sarah.</p>
+          <script type="module">
+            import { Conversation } from "https://cdn.jsdelivr.net/npm/@elevenlabs/client/+esm";
+            let convo = null;
+            window.startVoice = async (vars) => {  // Sarah's voice starts the moment the trainee joins the call
+              try {
+                $("voiceNote").textContent = "Connecting audio…";
+                convo = await Conversation.startSession({
+                  agentId: "{{ elevenlabs_agent_id }}", dynamicVariables: vars,
+                  onConnect: () => { $("voiceNote").textContent = "Audio connected · speak to Sarah"; },
+                  onModeChange: ({ mode }) => $("sarahTile").classList.toggle("speaking", mode === "speaking"),
+                  onDisconnect: () => { $("sarahTile").classList.remove("speaking"); $("voiceNote").textContent = "Sarah left the call"; },
+                  onError: () => { $("voiceNote").textContent = "Audio unavailable"; },
+                });
+              } catch (e) { $("voiceNote").textContent = "Allow the microphone to hear Sarah"; }
+            };
+            window.stopVoice = () => { if (convo) convo.endSession(); };
+          </script>
           {% endif %}
         </div>
       </div>
@@ -274,7 +288,7 @@
         <button class="off" aria-label="Camera (off)"><svg class="ico"><use href="#i-video"/></svg></button>
         <button aria-label="Share screen"><svg class="ico"><use href="#i-share"/></svg></button>
         <button aria-label="Meeting chat"><svg class="ico"><use href="#i-chat"/></svg></button>
-        <button class="leave" onclick="minWin('wMeet')"><svg class="ico"><use href="#i-phone"/></svg>Leave</button>
+        <button class="leave" onclick="window.stopVoice && window.stopVoice(); minWin('wMeet')"><svg class="ico"><use href="#i-phone"/></svg>Leave</button>
       </div>
     </div>
   </section>
@@ -412,13 +426,7 @@ function showCampaign(r) {
     subj: r.email_subject, prev: r.email_body.replace(/\s+/g, " ").slice(0, 90), body: r.email_body });
   unread += 1; renderList();
   if (REVIEW) select("rec");
-  const slot = $("convai-slot");
-  if (slot && !REVIEW) {  // build the call widget only now, with Holo's recon baked in
-    const w = document.createElement("elevenlabs-convai");
-    w.setAttribute("agent-id", "{{ elevenlabs_agent_id }}");
-    w.setAttribute("dynamic-variables", JSON.stringify({ hook: r.hook, call_brief: r.call_brief, first_name: "{{ p.name.split()[0] }}" }));
-    slot.appendChild(w);
-  }
+  window.voiceVars = { hook: r.hook, call_brief: r.call_brief, first_name: "{{ p.name.split()[0] }}" };  // Holo's recon, for Sarah
   const wait = REVIEW ? 0 : 4000;
   setTimeout(() => { $("dm").dataset.ready = 1; toast("dm", true); $("b-chat").textContent = "1"; logEvent("dm_shown"); }, wait);
   setTimeout(() => {
@@ -440,6 +448,7 @@ function joinCall() {
   joined = true; $("call").style.display = "none"; $("b-meet").textContent = "";
   logEvent("call_shown");
   focusWin("wMeet"); loadShare("0");
+  if (window.startVoice && window.voiceVars) window.startVoice(window.voiceVars);
   const start = Date.now();
   setInterval(() => { const s = Math.floor((Date.now() - start) / 1000); $("timer").textContent = `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`; }, 1000);
 }
