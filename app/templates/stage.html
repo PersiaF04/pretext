@@ -132,6 +132,12 @@ td.hook { color: var(--ink2); max-width: 40ch; }
 #score .l { font: 12px ui-monospace, "SF Mono", "JetBrains Mono", monospace; color: var(--ink2); text-transform: uppercase; letter-spacing: .04em; }
 #score .why { font-size: 13px; color: var(--ink2); margin-top: 6px; max-width: 26ch; }
 #score.low .n { color: var(--hit); } #score.good .n { color: var(--safe); }
+#eye header button { margin-left: auto; font: 12px ui-monospace, "SF Mono", "JetBrains Mono", monospace; color: var(--ink); background: none; border: 1px solid var(--rule); padding: 4px 10px; cursor: pointer; }
+#eye header button:hover, #eye header button:focus-visible { border-color: var(--hit); color: var(--hit); outline: none; }
+#eye.full { inset: 16px; width: auto; z-index: 50; display: flex; flex-direction: column; }
+#eye.full .frame { flex: 1; aspect-ratio: auto; }
+#eye.full img { object-fit: contain; object-position: center; }
+#eye.full .act { font-size: 20px; } #eye.full .why { font-size: 17px; }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
 </style>
 </head>
@@ -220,7 +226,7 @@ td.hook { color: var(--ink2); max-width: 40ch; }
 </main>
 <aside id="score" hidden aria-live="polite"><div class="l">Trainee score · live</div><div class="n" id="scoreN">100</div><div class="why" id="scoreWhy">Waiting for the trainee's first decision.</div></aside>
 <aside id="eye" hidden aria-live="polite" aria-label="Holo's screen, live">
-  <header><span class="rec"></span><b id="eyeRole">Holo</b><span id="eyeTitle"></span></header>
+  <header><span class="rec"></span><b id="eyeRole">Holo</b><span id="eyeTitle"></span><button id="eyeFull" type="button" aria-label="Full screen (F)" title="Full screen (F)">Full screen</button></header>
   <div class="frame"><img id="eyeImg" alt="Holo's browser, live"><span class="click" id="eyeClick" hidden></span></div>
   <p class="act" id="eyeAct"></p><p class="why" id="eyeWhy"></p>
 </aside>
@@ -256,6 +262,15 @@ function autoAct(d) {
 const ROLE_NAME = { recon: "Recon", campaign: "Campaign", share: "Screen-share", blast: "Attacker", coach: "Coach", defend: "Defender", retest: "Re-test" };
 let eyeSrc = null, eyeHidden = false;
 document.addEventListener("keydown", (e) => { if (e.key.toLowerCase() === "h") { eyeHidden = !eyeHidden; renderEye(window.__d); } });
+function toggleEyeFull(force) {
+  const on = typeof force === "boolean" ? force : !$("eye").classList.contains("full");
+  $("eye").classList.toggle("full", on); $("eyeFull").textContent = on ? "Exit full screen" : "Full screen";
+}
+document.addEventListener("keydown", (e) => {
+  if (e.key.toLowerCase() === "f" && !$("eye").hidden) toggleEyeFull();
+  if (e.key === "Escape") toggleEyeFull(false);
+});
+$("eyeFull").onclick = () => toggleEyeFull();
 function renderEye(d) {
   const roles = (d && d.holo) || {};
   const live = Object.entries(roles).filter(([, r]) => r.step && r.step.src);
