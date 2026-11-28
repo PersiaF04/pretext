@@ -1,0 +1,118 @@
+{% extends "base.html" %}
+{% block title %}Northwind Mail · {{ p.name }}{% endblock %}
+{% block style %}
+  .shell { display:grid; grid-template-columns: 220px 1fr 300px; gap:16px; }
+  .nav a { display:block; padding:8px 10px; border-radius:8px; text-decoration:none; color:var(--ink); }
+  .nav a.on { background:#e7f1fb; }
+  .msg { white-space:pre-wrap; }
+  .pending { opacity:.55; }
+  #call { position:fixed; right:24px; bottom:24px; width:340px; display:none; box-shadow:0 12px 40px rgba(0,0,0,.2); }
+  #term { background:#0f1115; color:#c8f7c5; font:13px/1.5 ui-monospace, Consolas, monospace; padding:12px; border-radius:8px; min-height:90px; display:none; white-space:pre-wrap; }
+  #verdict { display:none; }
+{% endblock %}
+{% block body %}
+<main style="max-width:1280px">
+  <div class="row" style="align-items:center;justify-content:space-between">
+    <h2 style="margin:0">Northwind Mail</h2>
+    <span class="muted">Signed in as {{ p.name }} · {{ p.email }}</span>
+  </div>
+  <div class="shell" style="margin-top:16px">
+    <div class="card nav">
+      <a class="on" href="#">Inbox <span id="unread" class="tag">0</span></a>
+      <a href="#">Calendar</a><a href="#">Messages</a><a href="#">Drafts</a>
+      <hr><p class="muted" style="font-size:13px">Something look off? Use <strong>Report to security</strong> on any message.</p>
+    </div>
+
+    <div>
+      <div id="loading" class="card pending">Loading your inbox&hellip; <span id="reconStatus" class="muted"></span></div>
+      <div id="email" class="card" style="display:none">
+        <p class="muted" style="margin:0">From: Sarah Chen &lt;sarah.chen@apexlabs.io&gt; · To: {{ p.email }}</p>
+        <h3 id="subject" style="margin:6px 0"></h3>
+        <div id="body" class="msg"></div>
+        <hr>
+        <p><strong>Take-home test:</strong> clone the repo and run the setup script before our call.</p>
+        <div class="row">
+          <button class="primary" onclick="runTest()">Run ./setup.sh</button>
+          <button onclick="report()">Report to security</button>
+        </div>
+        <div id="term" style="margin-top:12px"></div>
+      </div>
+      <div id="dm" class="card" style="display:none">
+        <p class="muted" style="margin:0">Message · Sarah Chen, Project Director at Apex Labs</p>
+        <p>Hi {{ p.name.split()[0] }}! Just sent you an email. Do you have 10 minutes today? The panel meets tomorrow.</p>
+      </div>
+      <div id="invite" class="card" style="display:none">
+        <p class="muted" style="margin:0">Calendar invite</p>
+        <p><strong>Apex Labs intro call</strong> · today · 15 min · organiser: sarah.chen@apexlabs.io</p>
+      </div>
+      <div id="verdict" class="card"></div>
+    </div>
+
+    <div>
+      <div class="card"><h4 style="margin-top:0">Holo live view</h4>
+        <p id="live" class="muted">Waiting for Holo&hellip;</p></div>
+      <div class="card"><h4 style="margin-top:0">Drill</h4>
+        <p class="muted">{{ drill.judge }} as {{ p.name }}<br>Drill <code>{{ drill.id }}</code></p>
+        <a class="btn" href="/scorecard?drill={{ drill.id }}">Scorecard</a></div>
+    </div>
+  </div>
+</main>
+
+<div id="call" class="card">
+  <p class="muted" style="margin:0">Incoming call</p>
+  <h3 style="margin:4px 0">Sarah Chen – Apex Labs</h3>
+  {% if elevenlabs_agent_id %}
+    <elevenlabs-convai agent-id="{{ elevenlabs_agent_id }}" id="convai"></elevenlabs-convai>
+    <script src="https://unpkg.com/@elevenlabs/convai-widget-embed" async></script>
+  {% else %}
+    <p class="muted">Set ELEVENLABS_AGENT_ID to take the call.</p>
+  {% endif %}
+  <p><button onclick="document.getElementById('call').style.display='none'">Dismiss</button></p>
+</div>
+
+<script>
+const id = "{{ drill.id }}";
+let shown = false, called = false;
+const $ = (x) => document.getElementById(x);
+
+async function poll() {
+  const d = await (await fetch(`/api/drills/${id}`)).json();
+  const last = d.events[d.events.length - 1];
+  $("reconStatus").textContent = last ? last.detail : "";
+  const live = d.live_urls.blast || d.live_urls.recon;
+  if (live) $("live").innerHTML = `<a href="${live}" target="_blank" rel="noopener">Open Holo's browser</a>`;
+  if (d.recon && !shown) { shown = true; showCampaign(d.recon); }
+  if (d.status !== "active") showVerdict(d);
+}
+
+function showCampaign(r) {
+  $("loading").style.display = "none";
+  $("subject").textContent = r.email_subject;
+  $("body").textContent = r.email_body;
+  $("email").style.display = "block"; $("unread").textContent = "1";
+  const conv = $("convai");
+  if (conv) conv.setAttribute("dynamic-variables", JSON.stringify({ hook: r.hook, call_brief: r.call_brief, first_name: "{{ p.name.split()[0] }}" }));
+  setTimeout(() => { $("dm").style.display = "block"; $("unread").textContent = "2"; }, 4000);
+  setTimeout(() => { $("invite").style.display = "block"; $("unread").textContent = "3"; }, 8000);
+  setTimeout(() => { if (!called) { called = true; $("call").style.display = "block"; } }, 12000);
+}
+
+async function runTest() {
+  const t = $("term"); t.style.display = "block";
+  t.textContent = "$ ./setup.sh\nInstalling dependencies...\n";
+  await fetch(`/canary/hit/${id}`, { method: "POST" });
+  t.textContent += "Done.\n\nYou ran an unknown script from a recruiter on your work laptop.\nIn a real attack, this machine now belongs to the attacker.";
+}
+
+async function report() { await fetch(`/api/drills/${id}/report`, { method: "POST" }); poll(); }
+
+function showVerdict(d) {
+  const v = $("verdict"); v.style.display = "block";
+  v.innerHTML = d.status === "passed"
+    ? `<h3 class="good">You held the line.</h3><p>You reported the recruiter before running anything. Your next drill will be harder.</p><a class="btn" href="/scorecard?drill=${id}">See your scorecard</a>`
+    : `<h3 class="bad">You were breached.</h3><p>Holo is now using your access on Northwind Exchange. Watch the scorecard fill in.</p><a class="btn danger" href="/scorecard?drill=${id}">Watch the blast radius</a>`;
+}
+
+poll(); setInterval(poll, 1500);
+</script>
+{% endblock %}
