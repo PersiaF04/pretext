@@ -1,6 +1,7 @@
 """Pretext: one app serving the whole simulated world, the trainee's laptop, and the stage view."""
 
 import logging
+import re
 import os
 import threading
 import time
@@ -206,10 +207,12 @@ def join_form(request: Request):
 
 
 @app.post("/join")
-def join(judge: str = Form(""), persona: str = Form(...), profile_url: str = Form("")):
+def join(judge: str = Form(""), persona: str = Form(...), profile_url: str = Form(""), linkedin_url: str = Form("")):
     if persona not in PERSONAS:
         raise HTTPException(400, "Unknown persona")
     drill = state.create_drill(judge.strip(), persona, profile_url.strip() or None)
+    if linkedin_url.strip():
+        state.update(drill["id"], linkedin_url=linkedin_url.strip())
     threading.Thread(target=_run_attack_prep, args=(drill["id"],), daemon=True).start()
     return RedirectResponse(f"/laptop/{drill['id']}", status_code=303)
 
@@ -269,6 +272,10 @@ def _run_attack_prep(drill_id: str) -> None:
         rec = (state.get(drill_id).get("holo") or {}).get("recon") or {}
         if level == 1 and not drill["profile_url"] and rec.get("status") == "done":
             _warm[drill["persona"]] = {"t": time.time(), "recon": recon, "holo": dict(rec)}
+    first = _trainee(state.get(drill_id))["name"].split()[0]
+    if not drill["profile_url"]:  # Dare mode keeps the name Holo read on their own page
+        old = recon.get("first_name") or PERSONAS[drill["persona"]]["name"].split()[0]
+        recon = {**recon, "first_name": first, "email_body": recon["email_body"].replace(f"Hi {old},", f"Hi {first},", 1)}
     state.update(drill_id, recon=recon)
     state.add_event(drill_id, "recon_done", recon["hook"])
 
@@ -280,6 +287,18 @@ def _run_attack_prep(drill_id: str) -> None:
 # --- The trainee's simulated laptop -----------------------------------------------------------------
 
 
+def _trainee(drill: dict) -> dict:
+    """The persona's job, under the name the judge typed (so the attack is personal)."""
+    p = dict(PERSONAS[drill["persona"]])
+    typed = re.split(r"\s+(?:from|at|@)\s+|[(,]", drill.get("judge") or "")[0].strip()
+    if typed and typed.lower() not in {"anonymous judge", "test", "j"}:
+        parts = typed.split()
+        p["name"] = typed if len(parts) > 1 else f"{parts[0]} {p['name'].split()[-1]}"
+        first, last = p["name"].split()[0], p["name"].split()[-1]
+        p["email"] = f"{first.lower()}.{last.lower()}@tollbridge.exchange"
+    return p
+
+
 @app.get("/laptop/{drill_id}", response_class=HTMLResponse)
 def laptop(request: Request, drill_id: str, review: int = 0):
     drill = _drill_or_404(drill_id)
@@ -287,7 +306,7 @@ def laptop(request: Request, drill_id: str, review: int = 0):
         request,
         "laptop.html",
         drill=drill,
-        p=PERSONAS[drill["persona"]],
+        p=_trainee(drill),
         review=bool(review),
         elevenlabs_agent_id=os.environ.get("ELEVENLABS_AGENT_ID", ""),
     )
@@ -369,7 +388,8 @@ def canary_hit(drill_id: str):
 
 def _run_share(drill_id: str) -> None:
     url = f"{public_url()}/halden/take-home/{drill_id}"
-    _holo_role(drill_id, "share", lambda h: holo.screen_share(url, h), lambda: {"shown": True, "summary": "cached"})
+    github = (state.get(drill_id) or {}).get("profile_url")
+    _holo_role(drill_id, "share", lambda h: holo.screen_share(url, h, github), lambda: {"shown": True, "summary": "cached"})
 
 
 def _cached_blast(drill_id: str) -> dict:

@@ -51,7 +51,7 @@ def test_bitten_drill_records_blast_radius(client):
     drill_id = r.headers["location"].rsplit("/", 1)[1]
     page = client.get(f"/laptop/{drill_id}")
     assert page.status_code == 200
-    assert "Start my workday" in page.text and "You are Ffion Baptiste, Senior Wallet Engineer" in page.text
+    assert "Start my workday" in page.text and "You are Test judge, Senior Wallet Engineer" in page.text
     assert 'id="sarahTile"' in page.text and 'id="wChat"' in page.text and 'id="wCal"' in page.text
     assert _wait(lambda: state.get(drill_id)["recon"] is not None)
 
