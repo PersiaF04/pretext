@@ -20,5 +20,11 @@ a { color: var(--safe); }
 .btn.line { background: none; color: var(--ink); border-color: var(--ink2); }
 .btn:hover { filter: brightness(1.08); }
 a:focus-visible, .btn:focus-visible, input:focus-visible, summary:focus-visible { outline: 2px solid var(--safe); outline-offset: 3px; }
+.bar { display: flex; align-items: center; justify-content: space-between; max-width: 1200px; margin: 0 auto; padding: 22px 40px; border-bottom: 1px solid var(--rule); }
+.mark { display: inline-flex; align-items: center; gap: 12px; font-weight: 800; font-size: 30px; letter-spacing: -.03em; color: var(--ink); text-decoration: none; }
+.mark i { width: 22px; height: 30px; background: repeating-linear-gradient(-45deg, var(--hit) 0 6px, oklch(17% .006 85) 6px 12px); border: 2px solid var(--hit); }
+.bar nav { display: flex; gap: 20px; font: 13px ui-monospace, "SF Mono", "JetBrains Mono", monospace; }
+.bar nav a { color: var(--ink2); text-decoration: none; } .bar nav a:hover, .bar nav a:focus-visible { color: var(--ink); }
+@media (max-width: 760px) { .bar { padding: 16px; } .mark { font-size: 24px; } .bar nav { display: none; } }
 @media (max-width: 760px) { .wrap { padding: 32px 16px; } }
 </style>

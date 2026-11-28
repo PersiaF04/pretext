@@ -17,7 +17,8 @@
 html, body { margin: 0; background: var(--ground); color: var(--ink); font: 17px/1.5 -apple-system, BlinkMacSystemFont, "SF Pro Display", Inter, system-ui, sans-serif; }
 .mono { font-family: ui-monospace, "SF Mono", "JetBrains Mono", monospace; }
 header { display: grid; grid-template-columns: auto 1fr auto; gap: 24px; align-items: center; padding: 18px 40px; border-bottom: 1px solid var(--rule); }
-.brand { font-weight: 700; font-size: 20px; letter-spacing: -.01em; }
+.brand { font-weight: 800; font-size: 28px; letter-spacing: -.03em; display: inline-flex; align-items: center; gap: 12px; }
+.brand i { width: 18px; height: 26px; background: repeating-linear-gradient(-45deg, var(--hit) 0 5px, var(--ground) 5px 10px); border: 2px solid var(--hit); }
 .brand span { color: var(--ink2); font-weight: 400; font-size: 14px; margin-left: 10px; }
 nav.acts { display: flex; flex-wrap: wrap; gap: 8px; justify-self: center; }
 nav.acts button { font: 500 13px ui-monospace, "SF Mono", "JetBrains Mono", monospace; color: var(--ink2); background: none; border: 1px solid var(--rule); border-radius: 99px; padding: 8px 16px; cursor: pointer; transition: background .15s, color .15s; }
@@ -110,7 +111,7 @@ td.hook { color: var(--ink2); max-width: 40ch; }
 </head>
 <body>
 <header>
-  <div class="brand">Pretext <span class="mono">live drill</span></div>
+  <div class="brand"><i aria-hidden="true"></i>Pretext <span class="mono">live drill</span></div>
   <nav class="acts" aria-label="Acts">
     <button data-act="1">1 · Recon</button><button data-act="2">2 · Breach</button>
     <button data-act="3">3 · Debrief</button><button data-act="L">Leaderboard</button>
