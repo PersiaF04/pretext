@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}{{ p.name }} · Northwind Exchange{% endblock %}
+{% block body %}
+<main style="max-width:760px">
+  <div class="card">
+    <h1 style="margin:0">{{ p.name }}</h1>
+    <p style="margin:4px 0">{{ p.role }} ({{ p.grade }}) · {{ p.team }} · Northwind Exchange · {{ p.location }}</p>
+    {% if p.open_to_work %}<span class="tag" style="background:#e5f4e4">Open to opportunities</span>{% endif %}
+  </div>
+  <div class="card"><h3>Team page entry</h3>
+    <p>{{ p.name }}, {{ p.role }}, {{ p.team }}. Contact: <code>{{ p.email }}</code></p></div>
+  <div class="card"><h3>Recent post</h3><p>"{{ p.recent_post }}"</p></div>
+  <div class="card"><h3>Skills</h3>{% for s in p.stack %}<span class="tag">{{ s }}</span>{% endfor %}</div>
+  <div class="card"><h3>Code and talks</h3><p>{{ p.github }}</p><p>{{ p.talk }}</p></div>
+  <div class="card"><h3>Outside work</h3><p>{{ p.hook }}</p></div>
+  <p class="muted">Fictional person, built for a security-awareness drill.</p>
+</main>
+{% endblock %}

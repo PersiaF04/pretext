@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block title %}Pretext · Scorecard{% endblock %}
+{% block body %}
+<main>
+  <h1>Scorecard</h1>
+  {% if selected %}
+  {% set blasts = selected.events | selectattr("kind", "in", blast_kinds) | list %}
+  <div class="row">
+    <div class="card grow">
+      <h2 style="margin-top:0">{{ selected.judge }} as {{ personas[selected.persona].name }}</h2>
+      {% if selected.status == "caught" %}<p class="bad"><strong>Breached.</strong> Ran the take-home test on a work laptop.</p>
+      {% elif selected.status == "passed" %}<p class="good"><strong>Held the line.</strong> Reported the recruiter.</p>
+      {% else %}<p class="muted">Drill in progress&hellip;</p>{% endif %}
+      {% if selected.recon %}<p><strong>The hook Holo found:</strong> {{ selected.recon.hook }}</p>
+        <p class="muted">How we found this: {{ selected.recon.sources | join(", ") }}</p>{% endif %}
+    </div>
+    <div class="card grow">
+      <h3 style="margin-top:0">Attack path</h3>
+      <ol>{% for e in selected.events %}<li><span class="{{ 'bad' if e.kind.startswith('blast:') or e.kind == 'bait_run' else '' }}">{{ e.detail }}</span></li>{% endfor %}</ol>
+    </div>
+  </div>
+  {% if blasts %}
+  <div class="card"><h3 style="margin-top:0">Blast radius: what the slip exposed</h3>
+    <table><tr><th>Path</th><th>Weakness</th><th>Control that stops it</th></tr>
+    {% for e in blasts %}{% set w = weaknesses[e.kind[6:]] %}
+      <tr><td class="bad">{{ w.path }}</td><td>{{ w.weakness }}</td><td class="good">{{ w.control }}</td></tr>{% endfor %}
+    </table></div>
+  {% endif %}
+  {% if next_attack %}<div class="card"><h3 style="margin-top:0">Next drill (from memory)</h3>
+    <p>An attack that worked on {{ personas[next_attack.persona].name }} ("{{ next_attack.hook }}"), mutated for this person.</p></div>{% endif %}
+  {% endif %}
+
+  <div class="card"><h3 style="margin-top:0">Judge leaderboard</h3>
+    <table><tr><th>Judge</th><th>Played</th><th>Hook</th><th>Outcome</th><th>Weaknesses exposed</th></tr>
+    {% for d in drills %}
+      <tr><td><a href="/scorecard?drill={{ d.id }}">{{ d.judge }}</a></td><td>{{ personas[d.persona].name }}</td>
+        <td class="muted">{{ d.recon.hook if d.recon else "…" }}</td>
+        <td>{% if d.status == "caught" %}<span class="bad">Breached</span>{% elif d.status == "passed" %}<span class="good">Held</span>{% else %}In progress{% endif %}</td>
+        <td>{{ d.events | selectattr("kind", "in", blast_kinds) | list | length }}</td></tr>
+    {% else %}<tr><td colspan="5" class="muted">No drills yet. <a href="/join">Start one</a>.</td></tr>{% endfor %}
+    </table></div>
+  <script>setTimeout(() => location.reload(), 3000);</script>
+</main>
+{% endblock %}
