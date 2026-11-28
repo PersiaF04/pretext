@@ -4,3 +4,8 @@ __pycache__/
 *.pyc
 data/
 .pytest_cache/
+.web-design/shots/
+.web-design/gate/
+.web-design/directions/*.png
+.web-design/directions/*.jpg
+!.web-design/directions/sheet.jpg

@@ -1,10 +1,10 @@
 {% extends "base.html" %}
-{% block title %}{{ p.name }} · Northwind Exchange{% endblock %}
+{% block title %}{{ p.name }} · Tollbridge Exchange{% endblock %}
 {% block body %}
 <main style="max-width:760px">
   <div class="card">
     <h1 style="margin:0">{{ p.name }}</h1>
-    <p style="margin:4px 0">{{ p.role }} ({{ p.grade }}) · {{ p.team }} · Northwind Exchange · {{ p.location }}</p>
+    <p style="margin:4px 0">{{ p.role }} ({{ p.grade }}) · {{ p.team }} · Tollbridge Exchange · {{ p.location }}</p>
     {% if p.open_to_work %}<span class="tag" style="background:#e5f4e4">Open to opportunities</span>{% endif %}
   </div>
   <div class="card"><h3>Team page entry</h3>

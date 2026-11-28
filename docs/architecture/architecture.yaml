@@ -2,7 +2,7 @@
 people:
   - id: trainee
     name: Trainee / judge
-    description: Plays a fictional Northwind employee and gets drilled.
+    description: Plays a fictional Tollbridge employee and gets drilled.
   - id: training_team
     name: Training team
     description: Receives training tickets and reads the scorecard.
@@ -30,7 +30,7 @@ containers:
   - id: world
     system: pretext
     name: Simulated world
-    routes: [/profiles/{slug}, /apex]
+    routes: [/profiles/{slug}, /halden]
   - id: laptop
     system: pretext
     name: Trainee laptop
@@ -39,10 +39,10 @@ containers:
     system: pretext
     name: Canary bait
     routes: [/canary/setup.sh, /canary/hit/{id}]
-  - id: northwind
+  - id: tollbridge
     system: pretext
-    name: Northwind admin (fictional exchange)
-    routes: [/northwind, /northwind/{page}, /northwind/action/{key}]
+    name: Tollbridge admin (fictional exchange)
+    routes: [/tollbridge, /tollbridge/{page}, /tollbridge/action/{key}]
   - id: scorecard
     system: pretext
     name: Scorecard and leaderboard
@@ -57,6 +57,6 @@ flows:
   - name: campaign
     steps: [laptop -> trainee, elevenlabs -> trainee]
   - name: bite
-    steps: [trainee -> canary, canary -> incidentio, canary -> h_agents, h_agents -> northwind, northwind -> store]
+    steps: [trainee -> canary, canary -> incidentio, canary -> h_agents, h_agents -> tollbridge, tollbridge -> store]
   - name: learn
     steps: [store -> scorecard, pretext -> incidentio, incidentio -> training_team, pretext -> cognee]

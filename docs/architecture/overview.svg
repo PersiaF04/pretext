@@ -22,10 +22,10 @@
     <text x="125" y="66">Judge / trainee</text>
     <text x="875" y="66">Training team</text>
     <text x="500" y="152" fill="#666">Pretext (one FastAPI app, behind a tunnel)</text>
-    <text x="140" y="200">Simulated world</text><text x="140" y="222" font-size="12" fill="#555">fake profiles, Apex Labs</text>
+    <text x="140" y="200">Simulated world</text><text x="140" y="222" font-size="12" fill="#555">fake profiles, Halden Labs</text>
     <text x="325" y="200">Trainee laptop</text><text x="325" y="222" font-size="12" fill="#555">email, DM, call, bait</text>
     <text x="510" y="200">Canary bait</text><text x="510" y="222" font-size="12" fill="#555">harmless setup.sh</text>
-    <text x="695" y="200">Northwind admin</text><text x="695" y="222" font-size="12" fill="#555">4 planted weaknesses</text>
+    <text x="695" y="200">Tollbridge admin</text><text x="695" y="222" font-size="12" fill="#555">4 planted weaknesses</text>
     <text x="875" y="200">Scorecard</text><text x="875" y="222" font-size="12" fill="#555">leaderboard</text>
     <text x="602" y="313">Drill state (attack path, outcome)</text>
     <text x="155" y="460">Holo (H Agents API)</text><text x="155" y="482" font-size="12" fill="#555">recon + attacker's hands</text>

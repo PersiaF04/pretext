@@ -1,0 +1,310 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pretext · Stage</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --ground: oklch(24% .03 245); --surface: oklch(29% .03 245); --surface2: oklch(33% .03 245);
+  --ink: oklch(96% .01 245); --ink2: oklch(76% .02 245); --rule: oklch(42% .03 245);
+  --hit: oklch(64% .23 15); --hit-text: oklch(70% .2 15); --safe: oklch(78% .12 160); --wait: oklch(80% .12 85);
+  --ease-out: cubic-bezier(.2,.7,.2,1);
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--ground); color: var(--ink); font: 17px/1.5 Sora, system-ui, sans-serif; }
+.mono { font-family: "IBM Plex Mono", ui-monospace, monospace; }
+header { display: grid; grid-template-columns: auto 1fr auto; gap: 24px; align-items: center; padding: 18px 40px; border-bottom: 1px solid var(--rule); }
+.brand { font-weight: 700; font-size: 20px; letter-spacing: -.01em; }
+.brand span { color: var(--ink2); font-weight: 400; font-size: 14px; margin-left: 10px; }
+nav.acts { display: flex; flex-wrap: wrap; gap: 8px; justify-self: center; }
+nav.acts button { font: 500 13px "IBM Plex Mono", monospace; color: var(--ink2); background: none; border: 1px solid var(--rule); border-radius: 99px; padding: 8px 16px; cursor: pointer; transition: background .15s, color .15s; }
+nav.acts button[aria-pressed="true"] { background: var(--ink); color: var(--ground); border-color: var(--ink); }
+nav.acts button:focus-visible, select:focus-visible, a:focus-visible { outline: 2px solid var(--safe); outline-offset: 2px; }
+select { font: 13px "IBM Plex Mono", monospace; background: var(--surface); color: var(--ink); border: 1px solid var(--rule); border-radius: 8px; padding: 8px 12px; }
+.roles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1px; background: var(--rule); border-bottom: 1px solid var(--rule); }
+.role { background: var(--ground); padding: 12px 40px; display: flex; gap: 12px; align-items: baseline; font-size: 13px; color: var(--ink2); }
+.role:not(:first-child) { padding-left: 20px; }
+.role b { color: var(--ink); font-weight: 600; }
+.dot { width: 9px; height: 9px; border-radius: 50%; background: var(--rule); flex: none; transform: translateY(-1px); }
+.role[data-s="starting"] .dot, .role[data-s="running"] .dot { background: var(--wait); animation: pulse 1s infinite alternate; }
+.role[data-s="done"] .dot, .role[data-s="cached"] .dot { background: var(--safe); }
+.role a { color: var(--safe); margin-left: auto; }
+@keyframes pulse { to { opacity: .35; } }
+main { padding: 40px; min-height: calc(100vh - 140px); }
+section.act { display: none; animation: enter .45s var(--ease-out); }
+section.act.on { display: block; }
+@keyframes enter { from { opacity: 0; transform: translateY(8px); } }
+.kicker { font: 13px "IBM Plex Mono", monospace; color: var(--ink2); letter-spacing: .03em; text-transform: uppercase; margin: 0 0 12px; }
+h1 { font-weight: 700; font-size: clamp(2.2rem, 3.6vw, 3.6rem); line-height: 1.05; margin: 0 0 16px; max-width: 22ch; letter-spacing: -.015em; }
+.lede { color: var(--ink2); max-width: 60ch; margin: 0 0 32px; }
+/* Act 1: evidence board */
+.board { position: relative; display: grid; grid-template-columns: 5fr 2fr 5fr; row-gap: 20px; }
+.crumb, .art { background: var(--surface); border: 1px solid var(--rule); padding: 16px 20px; position: relative; z-index: 1; }
+.crumb { grid-column: 1; } .art { grid-column: 3; border-left: 4px solid var(--hit); }
+.src { display: block; font: 12px "IBM Plex Mono", monospace; color: var(--ink2); margin-bottom: 6px; }
+.art b { display: block; font-size: 19px; line-height: 1.25; margin-bottom: 4px; }
+.art small { color: var(--ink2); }
+svg.threads { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 0; overflow: visible; }
+.pending { color: var(--ink2); font-style: italic; }
+/* Act 2: blast map */
+.split { display: grid; grid-template-columns: 4fr 7fr; gap: 48px; align-items: center; }
+.hits { list-style: none; padding: 0; margin: 24px 0 0; display: grid; gap: 14px; }
+.hits li { display: grid; grid-template-columns: 12px 1fr; gap: 12px; opacity: .3; transition: opacity .3s; }
+.hits li.lit { opacity: 1; }
+.hits i { width: 12px; height: 12px; border-radius: 50%; background: var(--hit); margin-top: 7px; }
+.hits small { display: block; font: 13px "IBM Plex Mono", monospace; color: var(--safe); }
+.map { width: 100%; max-height: 70vh; }
+.map text { font: 13px "IBM Plex Mono", monospace; fill: var(--ink); paint-order: stroke; stroke: var(--ground); stroke-width: 5px; }
+.map .node { fill: var(--surface2); stroke: var(--rule); stroke-width: 1.5; transition: fill .4s, r .4s; }
+.map .edge { stroke: var(--rule); stroke-width: 2; stroke-dasharray: 6 6; transition: stroke .4s; }
+.map .lit .node { fill: var(--hit); stroke: var(--hit); }
+.map .lit .edge { stroke: var(--hit); stroke-dasharray: none; stroke-width: 3; }
+.map .ctl { font-size: 12px; fill: var(--safe); paint-order: stroke; stroke: var(--ground); stroke-width: 5px; opacity: 0; transition: opacity .4s .2s; }
+.map .lit .ctl { opacity: 1; }
+.held { color: var(--safe); }
+/* Act 3: flight recorder */
+.top3 { display: grid; grid-template-columns: 6fr 6fr; gap: 40px; align-items: end; border-bottom: 2px solid var(--ink); padding-bottom: 20px; }
+.clock { font: 600 clamp(5rem, 12vw, 10rem)/.85 "IBM Plex Mono", monospace; letter-spacing: -.05em; }
+.clock.bad span { color: var(--hit); }
+.clock.good { color: var(--safe); font-size: clamp(3rem, 7vw, 6rem); }
+.tl { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(110px, 1fr); border-top: 1px solid var(--rule); margin-top: 44px; overflow-x: auto; }
+.ev { overflow-wrap: anywhere; border-left: 1px solid var(--rule); padding: 16px 12px 8px; position: relative; min-height: 130px; font-size: 13px; color: var(--ink2); }
+.ev::before { content: ""; position: absolute; top: -6px; left: -6px; width: 11px; height: 11px; border-radius: 50%; background: var(--ground); border: 2px solid var(--ink2); }
+.ev .t { font: 600 13px "IBM Plex Mono", monospace; color: var(--ink); display: block; }
+.ev.slip::before { background: var(--hit); border-color: var(--hit); width: 15px; height: 15px; top: -8px; left: -8px; }
+.ev.slip, .ev.slip .t { color: var(--hit-text); font-weight: 600; }
+.ev.after::before { border-color: var(--hit); }
+.ev.win::before { background: var(--safe); border-color: var(--safe); }
+.flags { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; margin-top: 36px; }
+.flag { background: var(--surface); border-top: 4px solid var(--wait); padding: 16px; }
+.flag .src { color: var(--wait); }
+.flag p { margin: 6px 0 0; color: var(--ink2); font-size: 14px; }
+/* Leaderboard */
+table { width: 100%; border-collapse: collapse; font-size: 16px; }
+th { text-align: left; font: 500 12px "IBM Plex Mono", monospace; color: var(--ink2); text-transform: uppercase; padding: 8px 12px; border-bottom: 1px solid var(--rule); }
+td { padding: 16px 12px; border-bottom: 1px solid var(--rule); vertical-align: top; }
+td.hook { color: var(--ink2); max-width: 40ch; }
+.empty { color: var(--ink2); padding: 40px 0; }
+.next { margin-top: 28px; background: var(--surface); padding: 16px 18px; border-left: 4px solid var(--safe); max-width: 70ch; }
+@media (max-width: 600px) { header, main { padding: 16px; } .roles { grid-template-columns: 1fr; } .role, .role:not(:first-child) { padding: 12px 16px; } .clock { font-size: 4.5rem; } }
+@media (max-width: 900px) { .board, .split, .top3 { grid-template-columns: 1fr; } .art, .crumb { grid-column: 1; } svg.threads { display: none; } .roles { grid-template-columns: 1fr 1fr; } header { grid-template-columns: 1fr; } }
+@media (max-width: 600px) { .roles { grid-template-columns: 1fr; } .role .live { margin-left: 0; } }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">Pretext <span class="mono">live drill</span></div>
+  <nav class="acts" aria-label="Acts">
+    <button data-act="1">1 · Recon</button><button data-act="2">2 · Breach</button>
+    <button data-act="3">3 · Debrief</button><button data-act="L">Leaderboard</button>
+  </nav>
+  <label class="mono" style="font-size:13px;color:var(--ink2)">Drill <select id="pick"></select></label>
+</header>
+<div class="roles" id="roles">
+  {% for key, label in roles.items() %}
+  <div class="role" data-role="{{ key }}" data-s="idle"><span class="dot"></span><span><b>Holo · {{ label.split(':')[0] }}</b> {{ label.split(':')[1] }}</span><span class="live"></span></div>
+  {% endfor %}
+</div>
+<main>
+  <section class="act" id="act1">
+    <p class="kicker" id="k1"></p>
+    <h1 id="h1a">Waiting for a judge to start a drill.</h1>
+    <p class="lede" id="l1">Scan the QR code to play a Tollbridge Exchange employee.</p>
+    <div class="board" id="board"></div>
+  </section>
+  <section class="act" id="act2">
+    <div class="split">
+      <div>
+        <p class="kicker" id="k2"></p>
+        <h1 id="h2a"></h1>
+        <p class="lede" id="l2"></p>
+        <ul class="hits" id="hits">
+          {% for key, w in weaknesses.items() %}
+          <li data-k="{{ key }}"><i></i><span>{{ w.path }}<small>Fix: {{ w.control }}</small></span></li>
+          {% endfor %}
+        </ul>
+      </div>
+      <svg class="map" viewBox="0 0 680 640" role="img" aria-label="Blast radius map from the trainee to the systems Holo reached">
+        <g fill="none" stroke="oklch(36% .03 245)" stroke-width="1.5"><circle cx="340" cy="330" r="95"/><circle cx="340" cy="330" r="190"/><circle cx="340" cy="330" r="290"/></g>
+        <g id="g-laptop"><line class="edge" x1="340" y1="330" x2="340" y2="235"/></g>
+        {% set pos = {"withdrawal": (150, 110, "Hot wallet"), "export": (540, 130, "Customer DB"), "runbook": (575, 470, "Runbook key"), "mfa": (115, 500, "MFA settings")} %}
+        {% for key, w in weaknesses.items() %}{% set x, y, name = pos[key] %}
+        <g id="g-{{ key }}"><line class="edge" x1="340" y1="235" x2="{{ x }}" y2="{{ y }}"/>
+          <circle class="node" cx="{{ x }}" cy="{{ y }}" r="26"/>
+          <text x="{{ x }}" y="{{ y - 38 }}" text-anchor="middle">{{ name }}</text>
+          <text class="ctl" x="{{ x }}" y="{{ y + 48 }}" text-anchor="middle">fix: {{ w.fix }}</text></g>
+        {% endfor %}
+        <g id="g-laptop-node"><circle class="node" cx="340" cy="235" r="22"/><text x="372" y="228">Laptop</text></g>
+        <circle cx="340" cy="330" r="36" fill="oklch(96% .01 245)"/>
+        <text id="who" x="340" y="335" text-anchor="middle" style="fill:oklch(24% .03 245);font-weight:500;stroke:none"></text>
+      </svg>
+    </div>
+  </section>
+  <section class="act" id="act3">
+    <div class="top3">
+      <div><p class="kicker" id="k3">Time to breach</p><div class="clock" id="clock">–:––</div></div>
+      <div><h1 id="h3a" style="font-size:clamp(1.6rem,2.6vw,2.4rem)"></h1><p class="lede" id="l3" style="margin:0"></p></div>
+    </div>
+    <div class="tl" id="tl"></div>
+    <div class="flags" id="flags"></div>
+  </section>
+  <section class="act" id="actL">
+    <p class="kicker">Judges' table round</p>
+    <h1>No two judges got the same attack.</h1>
+    <table><thead><tr><th>Judge</th><th>Played</th><th>The hook Holo found</th><th>Outcome</th><th>Doors opened</th></tr></thead><tbody id="lb"></tbody></table>
+    <div class="next" id="next" hidden></div>
+  </section>
+</main>
+<script>
+const PERSONAS = {{ personas | tojson }};
+const WEAK = {{ weaknesses | tojson }};
+let drillId = "{{ drill_id }}", manualAct = null, last = null;
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const first = (d) => PERSONAS[d.persona].name.split(" ")[0];
+const has = (d, k) => d.events.some((e) => e.kind === k);
+const at = (d, k) => (d.events.find((e) => e.kind === k) || {}).t;
+const mmss = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
+
+function show(act) {
+  document.querySelectorAll("section.act").forEach((s) => s.classList.toggle("on", s.id === "act" + act));
+  document.querySelectorAll("nav.acts button").forEach((b) => b.setAttribute("aria-pressed", b.dataset.act === String(act)));
+}
+document.querySelectorAll("nav.acts button").forEach((b) => b.onclick = () => { manualAct = b.dataset.act; show(manualAct); });
+document.addEventListener("keydown", (e) => { if (["1", "2", "3"].includes(e.key)) { manualAct = e.key; show(e.key); } if (e.key.toLowerCase() === "l") { manualAct = "L"; show("L"); } if (e.key === "0") manualAct = null; });
+$("pick").onchange = (e) => { drillId = e.target.value; manualAct = null; tick(); };
+
+function autoAct(d) {
+  if (!d) return "1";
+  if (d.coach) return "3";
+  if (d.status === "caught") return "2";
+  if (d.status === "passed") return "3";
+  return "1";
+}
+
+function renderRoles(d) {
+  document.querySelectorAll(".role").forEach((el) => {
+    const r = (d && d.holo && d.holo[el.dataset.role]) || {};
+    el.dataset.s = r.status || "idle";
+    el.querySelector(".live").innerHTML = r.live ? `<a href="${esc(r.live)}" target="_blank" rel="noopener">watch live</a>` : (r.status === "cached" ? "replay" : "");
+  });
+}
+
+function renderAct1(d) {
+  const p = PERSONAS[d.persona], r = d.recon;
+  $("k1").textContent = `Drill ${d.id} · ${d.judge} as ${p.name}, ${p.role}`;
+  $("h1a").textContent = `Every line of this attack came from something ${first(d)} posted.`;
+  $("l1").textContent = r ? "Holo read the profile and wrote a recruiter with no reason to doubt her. Each thread runs from a public post to the attack line it produced."
+                          : "Holo is reading the public footprint now…";
+  const pairs = [
+    ["recent post", p.recent_post, r && r.email_subject, "Email subject from “Sarah Chen, Halden Labs”"],
+    ["talks and code", p.talk, r && r.hook, "The opening hook"],
+    ["outside work", p.hook, r && r.call_brief, "Brief for the recruiter's voice call"],
+  ];
+  $("board").innerHTML = pairs.map(([src, crumb, art, note], i) =>
+    `<div class="crumb" style="grid-row:${i + 1}"><span class="src">profile · ${src}</span>“${esc(crumb)}”</div>` +
+    `<div class="art" style="grid-row:${i + 1}">${art ? `<b>${esc(art)}</b><small>${note}</small>` : `<span class="pending">Holo is writing this…</span>`}</div>`
+  ).join("") + `<svg class="threads" aria-hidden="true"></svg>`;
+  requestAnimationFrame(drawThreads);
+}
+
+function drawThreads() {
+  const board = $("board"), svg = board.querySelector("svg.threads");
+  if (!svg) return;
+  const box = board.getBoundingClientRect(), crumbs = board.querySelectorAll(".crumb"), arts = board.querySelectorAll(".art");
+  svg.setAttribute("viewBox", `0 0 ${box.width} ${box.height}`);
+  svg.innerHTML = [...crumbs].map((c, i) => {
+    const a = arts[i].getBoundingClientRect(), b = c.getBoundingClientRect();
+    const x1 = b.right - box.left, y1 = b.top - box.top + b.height / 2, x2 = a.left - box.left, y2 = a.top - box.top + a.height / 2;
+    const live = !arts[i].querySelector(".pending");
+    const col = live ? "oklch(64% .23 15)" : "oklch(42% .03 245)";
+    return `<path d="M${x1},${y1} C${x1 + 70},${y1} ${x2 - 70},${y2} ${x2},${y2}" stroke="${col}" stroke-width="2" fill="none" ${live ? "" : 'stroke-dasharray="5 6"'}/>` +
+           `<circle cx="${x1}" cy="${y1}" r="5" fill="${col}"/><circle cx="${x2}" cy="${y2}" r="5" fill="${col}"/>`;
+  }).join("");
+}
+window.addEventListener("resize", drawThreads);
+
+function renderAct2(d) {
+  const p = PERSONAS[d.persona];
+  const lit = Object.keys(WEAK).filter((k) => has(d, "blast:" + k));
+  $("who").textContent = first(d);
+  $("g-laptop").classList.toggle("lit", d.status === "caught");
+  $("g-laptop-node").classList.toggle("lit", d.status === "caught");
+  Object.keys(WEAK).forEach((k) => { $("g-" + k).classList.toggle("lit", lit.includes(k)); });
+  document.querySelectorAll("#hits li").forEach((li) => li.classList.toggle("lit", lit.includes(li.dataset.k)));
+  const t = d.bitten_at && at(d, "email_sent") ? mmss(d.bitten_at - at(d, "email_sent")) : null;
+  $("k2").textContent = d.status === "caught" ? `Drill ${d.id} · breached${t ? " " + t + " after the first email" : ""}` : `Drill ${d.id}`;
+  if (d.status === "passed") {
+    $("h2a").innerHTML = `<span class="held">${esc(first(d))} held the line.</span>`;
+    $("l2").textContent = "Reported the recruiter before running anything. Every door below stayed shut.";
+  } else if (d.status === "caught") {
+    const n = ["zero", "one", "two", "three", "four"][lit.length];
+    $("h2a").textContent = `One take-home test opened ${n} door${lit.length === 1 ? "" : "s"}.`;
+    $("l2").textContent = `${first(d)} ran a recruiter's setup script on a work laptop. Holo took the session and kept going.`;
+  } else {
+    $("h2a").textContent = "Waiting for the bait.";
+    $("l2").textContent = `The take-home test is in ${first(d)}'s inbox.`;
+  }
+}
+
+const TL = { recon_done: "Holo finishes recon", email_sent: "Email arrives", dm_shown: "DM from “Sarah Chen”", invite_shown: "Calendar invite",
+  call_shown: "Recruiter calls", bait_run: "Runs ./setup.sh on a work laptop", reported: "Reports it to security", incident: "Incident.io pages",
+  training_ticket: "Training ticket raised", coached: "Holo coaches" };
+
+function renderAct3(d) {
+  const t0 = d.created, slip = d.status === "caught", sent = at(d, "email_sent");
+  const c = $("clock");
+  if (slip && sent) { const s = d.bitten_at - sent; c.className = "clock bad"; c.innerHTML = `${Math.floor(s / 60)}:<span>${String(Math.floor(s % 60)).padStart(2, "0")}</span>`; $("k3").textContent = "Time to breach"; }
+  else if (d.status === "passed") { c.className = "clock good"; c.textContent = "Held"; $("k3").textContent = "Outcome"; }
+  else { c.className = "clock"; c.textContent = "–:––"; }
+  $("h3a").textContent = slip ? `${first(d)} ran the take-home test ${sent ? mmss(d.bitten_at - sent) : ""} after the first email.` : d.status === "passed" ? `${first(d)} spotted it and reported it.` : "Drill in progress.";
+  $("l3").textContent = slip ? "Everything right of the red mark is what one slip cost. Below: what Holo's coach found on the screen." : "Below: what Holo's coach found on the screen.";
+  let after = false;
+  $("tl").innerHTML = d.events.filter((e) => TL[e.kind] || e.kind.startsWith("blast:")).map((e) => {
+    const label = e.kind.startsWith("blast:") ? WEAK[e.kind.slice(6)].short : TL[e.kind];
+    const fix = e.kind.startsWith("blast:") ? `<span class="mono" style="color:var(--safe);font-size:12px;display:block;margin-top:4px">needs: ${esc(WEAK[e.kind.slice(6)].fix)}</span>` : "";
+    const cls = e.kind === "bait_run" ? "slip" : e.kind === "reported" ? "win" : after ? "after" : "";
+    if (e.kind === "bait_run") after = true;
+    return `<div class="ev ${cls}"><span class="t">${mmss(e.t - t0)}</span>${esc(label)}${fix}</div>`;
+  }).join("");
+  const flags = (d.coach && d.coach.red_flags) || [];
+  $("flags").innerHTML = flags.map((f) => `<div class="flag"><span class="src">${esc(f.where)}</span><b>${esc(f.flag)}</b><p>${esc(f.do_instead)}</p></div>`).join("")
+    || (d.status !== "active" ? `<p class="pending">Holo's coach is reviewing the inbox…</p>` : "");
+}
+
+async function renderBoard(all) {
+  $("lb").innerHTML = all.length ? all.slice().reverse().map((d) => {
+    const doors = d.events.filter((e) => e.kind.startsWith("blast:")).length;
+    const out = d.status === "caught" ? `<span style="color:var(--hit)">Breached</span>` : d.status === "passed" ? `<span class="held">Held</span>` : "In progress";
+    return `<tr><td>${esc(d.judge)}</td><td>${esc(PERSONAS[d.persona].name)}</td><td class="hook">${esc(d.recon ? d.recon.hook : "…")}</td><td>${out}</td><td class="mono">${doors}</td></tr>`;
+  }).join("") : `<tr><td colspan="5" class="empty">No drills yet. Scan the QR code to start.</td></tr>`;
+  const cur = all.find((d) => d.id === drillId);
+  if (cur) {
+    const m = await (await fetch(`/api/memory/${cur.persona}`)).json();
+    $("next").hidden = !m.next;
+    if (m.next) $("next").innerHTML = `<span class="kicker">Next drill, from memory</span><br>An attack that worked on ${esc(PERSONAS[m.next.persona].name)} (“${esc(m.next.hook)}”), tweaked for ${esc(first(cur))}.`;
+  }
+}
+
+async function tick() {
+  const all = await (await fetch("/api/drills")).json();
+  const pick = $("pick");
+  if (!drillId && all.length) drillId = all[all.length - 1].id;
+  pick.innerHTML = all.slice().reverse().map((d) => `<option value="${d.id}" ${d.id === drillId ? "selected" : ""}>${esc(d.judge)} · ${d.id}</option>`).join("") || "<option>No drills yet</option>";
+  const d = all.find((x) => x.id === drillId);
+  renderRoles(d);
+  if (d) {
+    const sig = JSON.stringify([d.events.length, d.status, !!d.recon, !!d.coach, d.holo]);
+    if (sig !== last) { last = sig; renderAct1(d); renderAct2(d); renderAct3(d); }
+  }
+  renderBoard(all);
+  show(manualAct || autoAct(d));
+}
+tick(); setInterval(tick, 1500);
+</script>
+</body>
+</html>

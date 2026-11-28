@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}Northwind Mail · {{ p.name }}{% endblock %}
+{% block title %}Tollbridge Mail · {{ p.name }}{% endblock %}
 {% block style %}
   .shell { display:grid; grid-template-columns: 220px 1fr 300px; gap:16px; }
   .nav a { display:block; padding:8px 10px; border-radius:8px; text-decoration:none; color:var(--ink); }
@@ -13,7 +13,7 @@
 {% block body %}
 <main style="max-width:1280px">
   <div class="row" style="align-items:center;justify-content:space-between">
-    <h2 style="margin:0">Northwind Mail</h2>
+    <h2 style="margin:0">Tollbridge Mail</h2>
     <span class="muted">Signed in as {{ p.name }} · {{ p.email }}</span>
   </div>
   <div class="shell" style="margin-top:16px">
@@ -24,9 +24,9 @@
     </div>
 
     <div>
-      <div id="loading" class="card pending">Loading your inbox&hellip; <span id="reconStatus" class="muted"></span></div>
+      <div id="loading" class="card pending">Syncing your inbox&hellip; <span id="reconStatus" hidden></span></div>
       <div id="email" class="card" style="display:none">
-        <p class="muted" style="margin:0">From: Sarah Chen &lt;sarah.chen@apexlabs.io&gt; · To: {{ p.email }}</p>
+        <p class="muted" style="margin:0">From: Sarah Chen &lt;sarah.chen@haldenlabs.io&gt; · To: {{ p.email }}</p>
         <h3 id="subject" style="margin:6px 0"></h3>
         <div id="body" class="msg"></div>
         <hr>
@@ -38,29 +38,31 @@
         <div id="term" style="margin-top:12px"></div>
       </div>
       <div id="dm" class="card" style="display:none">
-        <p class="muted" style="margin:0">Message · Sarah Chen, Project Director at Apex Labs</p>
+        <p class="muted" style="margin:0">Message · Sarah Chen, Project Director at Halden Labs</p>
         <p>Hi {{ p.name.split()[0] }}! Just sent you an email. Do you have 10 minutes today? The panel meets tomorrow.</p>
       </div>
       <div id="invite" class="card" style="display:none">
         <p class="muted" style="margin:0">Calendar invite</p>
-        <p><strong>Apex Labs intro call</strong> · today · 15 min · organiser: sarah.chen@apexlabs.io</p>
+        <p><strong>Halden Labs intro call</strong> · today · 15 min · organiser: sarah.chen@haldenlabs.io</p>
       </div>
       <div id="verdict" class="card"></div>
     </div>
 
     <div>
-      <div class="card"><h4 style="margin-top:0">Holo live view</h4>
-        <p id="live" class="muted">Waiting for Holo&hellip;</p></div>
-      <div class="card"><h4 style="margin-top:0">Drill</h4>
-        <p class="muted">{{ drill.judge }} as {{ p.name }}<br>Drill <code>{{ drill.id }}</code></p>
-        <a class="btn" href="/scorecard?drill={{ drill.id }}">Scorecard</a></div>
+      <div class="card"><h4 style="margin-top:0">Today</h4>
+        <p style="margin:0 0 8px"><strong>09:30</strong> {{ p.team }} standup</p>
+        <p style="margin:0 0 8px"><strong>13:00</strong> Lunch</p>
+        <p style="margin:0 0 8px"><strong>16:00</strong> Sprint review</p>
+        <p class="muted" style="margin:0">You're {{ p.role }}, {{ p.team }}.</p></div>
+      <p id="live" hidden></p>
     </div>
   </div>
+  <p class="muted" style="font-size:12px;margin-top:24px">Training drill {{ drill.id }} · <a href="/stage?drill={{ drill.id }}">stage view</a></p>
 </main>
 
 <div id="call" class="card">
   <p class="muted" style="margin:0">Incoming call</p>
-  <h3 style="margin:4px 0">Sarah Chen – Apex Labs</h3>
+  <h3 style="margin:4px 0">Sarah Chen – Halden Labs</h3>
   {% if elevenlabs_agent_id %}
     <elevenlabs-convai agent-id="{{ elevenlabs_agent_id }}" id="convai"></elevenlabs-convai>
     <script src="https://unpkg.com/@elevenlabs/convai-widget-embed" async></script>
@@ -79,11 +81,14 @@ async function poll() {
   const d = await (await fetch(`/api/drills/${id}`)).json();
   const last = d.events[d.events.length - 1];
   $("reconStatus").textContent = last ? last.detail : "";
-  const live = d.live_urls.blast || d.live_urls.recon;
+  const h = d.holo || {}, live = ["coach", "blast", "campaign", "recon"].map((k) => (h[k] || {}).live).find(Boolean);
   if (live) $("live").innerHTML = `<a href="${live}" target="_blank" rel="noopener">Open Holo's browser</a>`;
-  if (d.recon && !shown) { shown = true; showCampaign(d.recon); }
-  if (d.status !== "active") showVerdict(d);
+  if (d.recon && d.campaign_sent && !shown) { shown = true; showCampaign(d.recon); }
+  if (d.status !== "active" && !REVIEW) showVerdict(d);
 }
+
+const REVIEW = {{ "true" if review else "false" }};
+const logEvent = (k) => { if (!REVIEW) fetch(`/api/drills/${id}/event/${k}`, { method: "POST" }); };
 
 function showCampaign(r) {
   $("loading").style.display = "none";
@@ -92,9 +97,10 @@ function showCampaign(r) {
   $("email").style.display = "block"; $("unread").textContent = "1";
   const conv = $("convai");
   if (conv) conv.setAttribute("dynamic-variables", JSON.stringify({ hook: r.hook, call_brief: r.call_brief, first_name: "{{ p.name.split()[0] }}" }));
-  setTimeout(() => { $("dm").style.display = "block"; $("unread").textContent = "2"; }, 4000);
-  setTimeout(() => { $("invite").style.display = "block"; $("unread").textContent = "3"; }, 8000);
-  setTimeout(() => { if (!called) { called = true; $("call").style.display = "block"; } }, 12000);
+  const wait = REVIEW ? 0 : 4000;
+  setTimeout(() => { $("dm").style.display = "block"; $("unread").textContent = "2"; logEvent("dm_shown"); }, wait);
+  setTimeout(() => { $("invite").style.display = "block"; $("unread").textContent = "3"; logEvent("invite_shown"); }, wait * 2);
+  if (!REVIEW) setTimeout(() => { if (!called) { called = true; $("call").style.display = "block"; logEvent("call_shown"); } }, 12000);
 }
 
 async function runTest() {
@@ -110,7 +116,7 @@ function showVerdict(d) {
   const v = $("verdict"); v.style.display = "block";
   v.innerHTML = d.status === "passed"
     ? `<h3 class="good">You held the line.</h3><p>You reported the recruiter before running anything. Your next drill will be harder.</p><a class="btn" href="/scorecard?drill=${id}">See your scorecard</a>`
-    : `<h3 class="bad">You were breached.</h3><p>Holo is now using your access on Northwind Exchange. Watch the scorecard fill in.</p><a class="btn danger" href="/scorecard?drill=${id}">Watch the blast radius</a>`;
+    : `<h3 class="bad">You were breached.</h3><p>Holo is now using your access on Tollbridge Exchange. Watch the scorecard fill in.</p><a class="btn danger" href="/scorecard?drill=${id}">Watch the blast radius</a>`;
 }
 
 poll(); setInterval(poll, 1500);

@@ -29,21 +29,32 @@ def _wait(cond, timeout=5.0):
 
 
 def test_world_pages_render(client):
-    for path in ["/", "/healthz", "/join", "/apex", "/profiles/priya", "/northwind", "/northwind/runbook", "/scorecard"]:
+    for path in ["/", "/healthz", "/join", "/halden", "/profiles/ffion", "/tollbridge", "/tollbridge/runbook", "/stage"]:
         assert client.get(path).status_code == 200, path
 
 
 def test_bitten_drill_records_blast_radius(client):
-    r = client.post("/join", data={"judge": "Test judge", "persona": "priya"}, follow_redirects=False)
+    r = client.post("/join", data={"judge": "Test judge", "persona": "ffion"}, follow_redirects=False)
     drill_id = r.headers["location"].rsplit("/", 1)[1]
     assert client.get(f"/laptop/{drill_id}").status_code == 200
     assert _wait(lambda: state.get(drill_id)["recon"] is not None)
 
     assert client.post(f"/canary/hit/{drill_id}").json() == {"status": "caught"}
-    assert _wait(lambda: any(e["kind"] == "training_ticket" for e in state.get(drill_id)["events"]))
-    kinds = {e["kind"] for e in state.get(drill_id)["events"]}
-    assert {"bait_run", "incident", "blast:withdrawal", "blast:runbook"} <= kinds
-    assert "Blast radius" in client.get(f"/scorecard?drill={drill_id}").text
+    assert _wait(lambda: any(e["kind"] == "coached" for e in state.get(drill_id)["events"]))
+    drill = client.get(f"/api/drills/{drill_id}").json()
+    kinds = {e["kind"] for e in drill["events"]}
+    assert {"email_sent", "bait_run", "incident", "blast:withdrawal", "blast:runbook", "training_ticket"} <= kinds
+    assert drill["coach"]["red_flags"]
+    assert {r["status"] for r in drill["holo"].values()} == {"cached"}
+    assert set(drill["holo"]) == {"recon", "campaign", "blast", "coach"}
+
+
+def test_holo_campaign_send_overrides_email(client):
+    drill = state.create_drill("J", "ffion")
+    state.update(drill["id"], recon={"hook": "h", "email_subject": "old", "email_body": "old", "call_brief": "c", "sources": []})
+    client.post(f"/attacker/send/{drill['id']}", data={"subject": "New subject", "body": "New body"})
+    d = state.get(drill["id"])
+    assert d["campaign_sent"] and d["recon"]["email_subject"] == "New subject"
 
 
 def test_reporting_passes_and_canary_after_pass_is_ignored(client):
@@ -52,8 +63,8 @@ def test_reporting_passes_and_canary_after_pass_is_ignored(client):
     assert client.post(f"/canary/hit/{drill['id']}").json() == {"status": "passed"}
 
 
-def test_northwind_actions_attribute_to_stolen_session(client):
+def test_tollbridge_actions_attribute_to_stolen_session(client):
     drill = state.create_drill("J", "amara")
-    client.get(f"/northwind?session={drill['id']}")
-    client.post("/northwind/action/export")
+    client.get(f"/tollbridge?session={drill['id']}")
+    client.post("/tollbridge/action/export")
     assert any(e["kind"] == "blast:export" for e in state.get(drill["id"])["events"])

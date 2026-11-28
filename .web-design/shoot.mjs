@@ -1,0 +1,28 @@
+// Runs one full drill against the local app and screenshots the stage acts and the laptop.
+import { createRequire } from "module";
+const require = createRequire(process.env.USERPROFILE + "/.claude/skills/web-design/scripts/package.json");
+const { chromium } = require("playwright-core");
+const base = "http://127.0.0.1:8000", out = process.argv[2];
+const browser = await chromium.launch({ channel: "msedge" });
+const page = await browser.newPage({ viewport: { width: 1600, height: 900 } });
+await page.goto(base + "/join");
+await page.fill("#judge", "Alex (H Company)");
+await page.click("button[type=submit]");
+await page.waitForSelector("#email", { state: "visible", timeout: 20000 });
+await page.waitForTimeout(9000);
+await page.screenshot({ path: `${out}/laptop.png` });
+const id = page.url().split("/").pop();
+const stage = await browser.newPage({ viewport: { width: 1600, height: 900 } });
+await stage.goto(`${base}/stage?drill=${id}`);
+await stage.waitForTimeout(2500);
+await stage.screenshot({ path: `${out}/act1.png` });
+await page.click("text=Run ./setup.sh");
+await stage.waitForTimeout(9000);
+await stage.screenshot({ path: `${out}/act2.png` });
+await stage.waitForTimeout(12000);
+await stage.screenshot({ path: `${out}/act3.png` });
+await stage.keyboard.press("l");
+await stage.waitForTimeout(800);
+await stage.screenshot({ path: `${out}/leaderboard.png` });
+await browser.close();
+console.log("drill", id);

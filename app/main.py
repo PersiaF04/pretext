@@ -1,10 +1,11 @@
-"""Pretext: one app serving the whole simulated world, the trainee's laptop, and the scorecard."""
+"""Pretext: one app serving the whole simulated world, the trainee's laptop, and the stage view."""
 
 import logging
 import os
 import threading
 import time
 from pathlib import Path
+from typing import Callable
 
 from dotenv import load_dotenv
 from fastapi import FastAPI, Form, HTTPException, Request
@@ -13,7 +14,7 @@ from fastapi.templating import Jinja2Templates
 
 from agents import holo
 from app import integrations, state
-from app.personas import CACHED_RECON, PERSONAS, WEAKNESSES
+from app.personas import CACHED_COACH, CACHED_RECON, HOLO_ROLES, PERSONAS, WEAKNESSES
 
 load_dotenv()
 logging.basicConfig(level=logging.INFO)
@@ -21,6 +22,7 @@ log = logging.getLogger("pretext")
 
 app = FastAPI(title="Pretext")
 templates = Jinja2Templates(directory=str(Path(__file__).parent / "templates"))
+LAPTOP_EVENTS = {"dm_shown": "DM from Sarah Chen", "invite_shown": "Calendar invite", "call_shown": "Recruiter call"}
 
 
 def public_url() -> str:
@@ -38,6 +40,30 @@ def _render(request: Request, name: str, **ctx) -> HTMLResponse:
     return templates.TemplateResponse(request, name, ctx)
 
 
+def _set_holo(drill_id: str, role: str, **fields) -> None:
+    drill = state.get(drill_id)
+    roles = dict(drill.get("holo") or {})
+    roles[role] = {**roles.get(role, {}), **fields}
+    state.update(drill_id, holo=roles)
+
+
+def _holo_role(drill_id: str, role: str, run: Callable[[Callable[[str], None]], dict], fallback: Callable[[], dict]):
+    """Run one Holo role live when a key is set; otherwise (or on failure) use the cached result."""
+    if holo.enabled():
+        _set_holo(drill_id, role, status="starting")
+        try:
+            result = run(lambda url: _set_holo(drill_id, role, status="running", live=url))
+            _set_holo(drill_id, role, status="done")
+            return result
+        except Exception as exc:  # noqa: BLE001 - any failure falls back to the cached run
+            log.warning("holo %s failed, using cached run: %s", role, exc)
+    _set_holo(drill_id, role, status="running")
+    time.sleep(2)  # let the role show as running on stage
+    result = fallback()
+    _set_holo(drill_id, role, status="cached")
+    return result
+
+
 # --- The simulated public world (what Holo's recon reads) -------------------------------------------
 
 
@@ -53,9 +79,37 @@ def profile(request: Request, slug: str):
     return _render(request, "profile.html", p=PERSONAS[slug])
 
 
-@app.get("/apex", response_class=HTMLResponse)
-def apex(request: Request):
-    return _render(request, "apex.html")
+@app.get("/halden", response_class=HTMLResponse)
+def halden(request: Request):
+    return _render(request, "halden.html")
+
+
+# --- The attacker's webmail (Holo sends the campaign from here) -------------------------------------
+
+
+@app.get("/attacker/compose/{drill_id}", response_class=HTMLResponse)
+def compose(request: Request, drill_id: str):
+    drill = _drill_or_404(drill_id)
+    return _render(request, "compose.html", drill=drill, p=PERSONAS[drill["persona"]])
+
+
+@app.post("/attacker/send/{drill_id}", response_class=HTMLResponse)
+def send(request: Request, drill_id: str, subject: str = Form(""), body: str = Form("")):
+    drill = _drill_or_404(drill_id)
+    recon = dict(drill["recon"] or {})
+    if subject.strip():
+        recon["email_subject"] = subject.strip()
+    if body.strip():
+        recon["email_body"] = body.strip()
+    state.update(drill_id, recon=recon)
+    _mark_sent(drill_id, "Holo sent the email from the attacker's webmail")
+    return _render(request, "compose.html", drill=state.get(drill_id), p=PERSONAS[drill["persona"]], sent=True)
+
+
+def _mark_sent(drill_id: str, detail: str) -> None:
+    if not state.get(drill_id)["campaign_sent"]:
+        state.update(drill_id, campaign_sent=True)
+        state.add_event(drill_id, "email_sent", detail)
 
 
 # --- Judges opt in ----------------------------------------------------------------------------------
@@ -71,51 +125,57 @@ def join(judge: str = Form(""), persona: str = Form(...), profile_url: str = For
     if persona not in PERSONAS:
         raise HTTPException(400, "Unknown persona")
     drill = state.create_drill(judge.strip(), persona, profile_url.strip() or None)
-    threading.Thread(target=_run_recon, args=(drill["id"],), daemon=True).start()
+    threading.Thread(target=_run_attack_prep, args=(drill["id"],), daemon=True).start()
     return RedirectResponse(f"/laptop/{drill['id']}", status_code=303)
 
 
-def _run_recon(drill_id: str) -> None:
+def _run_attack_prep(drill_id: str) -> None:
     drill = state.get(drill_id)
     target = drill["profile_url"] or f"{public_url()}/profiles/{drill['persona']}"
     state.add_event(drill_id, "recon_started", f"Holo is reading {target}")
-    recon = None
-    if holo.enabled():
-        try:
-            recon = holo.recon(target, lambda url: _set_live(drill_id, "recon", url))
-        except Exception as exc:  # noqa: BLE001 - any failure falls back to the cached run
-            log.warning("recon failed, using cached run: %s", exc)
-    if recon is None:
-        time.sleep(3)  # let the "Holo is reading" state show on screen
-        recon = CACHED_RECON[drill["persona"]]
+    recon = _holo_role(drill_id, "recon", lambda live: holo.recon(target, live), lambda: CACHED_RECON[drill["persona"]])
     state.update(drill_id, recon=recon)
     state.add_event(drill_id, "recon_done", recon["hook"])
 
-
-def _set_live(drill_id: str, key: str, url: str) -> None:
-    drill = state.get(drill_id)
-    state.update(drill_id, live_urls={**drill["live_urls"], key: url})
+    compose_url = f"{public_url()}/attacker/compose/{drill_id}"
+    _holo_role(drill_id, "campaign", lambda live: holo.send_campaign(compose_url, recon, live), lambda: {"sent": True})
+    _mark_sent(drill_id, "Spear-phishing email sent")
 
 
 # --- The trainee's simulated laptop -----------------------------------------------------------------
 
 
 @app.get("/laptop/{drill_id}", response_class=HTMLResponse)
-def laptop(request: Request, drill_id: str):
+def laptop(request: Request, drill_id: str, review: int = 0):
     drill = _drill_or_404(drill_id)
     return _render(
         request,
         "laptop.html",
         drill=drill,
         p=PERSONAS[drill["persona"]],
+        review=bool(review),
         elevenlabs_agent_id=os.environ.get("ELEVENLABS_AGENT_ID", ""),
-        public_url=public_url(),
     )
+
+
+@app.get("/api/drills")
+def drills_json():
+    return JSONResponse(state.all_drills())
 
 
 @app.get("/api/drills/{drill_id}")
 def drill_json(drill_id: str):
     return JSONResponse(_drill_or_404(drill_id))
+
+
+@app.post("/api/drills/{drill_id}/event/{kind}")
+def laptop_event(drill_id: str, kind: str):
+    _drill_or_404(drill_id)
+    if kind not in LAPTOP_EVENTS:
+        raise HTTPException(400)
+    if not any(e["kind"] == kind for e in state.get(drill_id)["events"]):
+        state.add_event(drill_id, kind, LAPTOP_EVENTS[kind])
+    return {"ok": True}
 
 
 @app.post("/api/drills/{drill_id}/report")
@@ -124,7 +184,7 @@ def report(drill_id: str):
     if drill["status"] == "active":
         state.update(drill_id, status="passed")
         state.add_event(drill_id, "reported", "Reported the recruiter to security before running anything")
-        integrations.remember(state.get(drill_id))
+        threading.Thread(target=_run_coach, args=(drill_id,), daemon=True).start()
     return {"status": state.get(drill_id)["status"]}
 
 
@@ -152,86 +212,91 @@ def canary_hit(drill_id: str):
     state.update(drill_id, status="caught", bitten_at=time.time())
     state.add_event(drill_id, "bait_run", "Ran the take-home test's setup script on a work laptop")
     integrations.fire_breach_incident(state.get(drill_id))
-    state.add_event(drill_id, "incident", "Incident.io: simulated breach incident fired")
-    threading.Thread(target=_run_blast_radius, args=(drill_id,), daemon=True).start()
+    state.add_event(drill_id, "incident", "Incident.io: breach incident fired")
+    threading.Thread(target=_run_breach, args=(drill_id,), daemon=True).start()
     return {"status": "caught"}
 
 
-def _run_blast_radius(drill_id: str) -> None:
-    url = f"{public_url()}/northwind?session={drill_id}"
-    ran_live = False
-    if holo.enabled():
-        try:
-            holo.blast_radius(url, lambda live: _set_live(drill_id, "blast", live))
-            ran_live = True
-        except Exception as exc:  # noqa: BLE001
-            log.warning("blast radius failed, replaying cached run: %s", exc)
-    if not ran_live:
-        for key in WEAKNESSES:  # cached replay: the same paths, paced so the scorecard fills live
-            time.sleep(4)
-            state.add_event(drill_id, f"blast:{key}", WEAKNESSES[key]["path"])
+def _cached_blast(drill_id: str) -> dict:
+    for key in WEAKNESSES:  # cached replay: the same paths, paced so the stage fills live
+        time.sleep(3)
+        state.add_event(drill_id, f"blast:{key}", WEAKNESSES[key]["path"])
+    return {"paths": [w["path"] for w in WEAKNESSES.values()], "summary": "cached"}
+
+
+def _run_breach(drill_id: str) -> None:
+    url = f"{public_url()}/tollbridge?session={drill_id}"
+    _holo_role(drill_id, "blast", lambda live: holo.blast_radius(url, live), lambda: _cached_blast(drill_id))
     drill = state.get(drill_id)
     focus = [WEAKNESSES[e["kind"][6:]]["control"] for e in drill["events"] if e["kind"].startswith("blast:")]
     focus.insert(0, "Recruiter pretexts: never run take-home code on a work machine")
     integrations.raise_training_ticket(drill, focus)
-    state.add_event(drill_id, "training_ticket", "Incident.io: training ticket raised for the training team")
-    integrations.remember(drill)
+    state.add_event(drill_id, "training_ticket", "Incident.io: training ticket raised")
+    _run_coach(drill_id)
 
 
-# --- Northwind Exchange: the fictional admin panel with planted weaknesses --------------------------
+def _run_coach(drill_id: str) -> None:
+    url = f"{public_url()}/laptop/{drill_id}?review=1"
+    coaching = _holo_role(drill_id, "coach", lambda live: holo.coach(url, live), lambda: CACHED_COACH)
+    state.update(drill_id, coach=coaching)
+    state.add_event(drill_id, "coached", coaching["summary"])
+    integrations.remember(state.get(drill_id))
+
+
+# --- Tollbridge Exchange: the fictional admin panel with planted weaknesses --------------------------
 
 
 def _nw_session(request: Request) -> str | None:
     return request.query_params.get("session") or request.cookies.get("nw_session")
 
 
-@app.get("/northwind", response_class=HTMLResponse)
-def northwind(request: Request):
+@app.get("/tollbridge", response_class=HTMLResponse)
+def tollbridge(request: Request):
     sid = _nw_session(request)
-    resp = _render(request, "northwind.html", page="dashboard", sid=sid)
+    resp = _render(request, "tollbridge.html", page="dashboard", sid=sid)
     if sid:
         resp.set_cookie("nw_session", sid)
     return resp
 
 
-@app.get("/northwind/{page}", response_class=HTMLResponse)
-def northwind_page(request: Request, page: str):
+@app.get("/tollbridge/{page}", response_class=HTMLResponse)
+def tollbridge_page(request: Request, page: str):
     if page not in {"wallets", "customers", "runbook", "security"}:
         raise HTTPException(404)
     sid = _nw_session(request)
     if page == "runbook" and sid:
         state.add_event(sid, "blast:runbook", WEAKNESSES["runbook"]["path"])
-    return _render(request, "northwind.html", page=page, sid=sid)
+    return _render(request, "tollbridge.html", page=page, sid=sid)
 
 
-@app.post("/northwind/action/{key}", response_class=HTMLResponse)
-def northwind_action(request: Request, key: str):
+@app.post("/tollbridge/action/{key}", response_class=HTMLResponse)
+def tollbridge_action(request: Request, key: str):
     if key not in {"withdrawal", "export", "mfa"}:
         raise HTTPException(404)
     sid = _nw_session(request)
     if sid:
         state.add_event(sid, f"blast:{key}", WEAKNESSES[key]["path"])
-    return _render(request, "northwind.html", page="done", sid=sid, done=WEAKNESSES[key]["path"])
+    return _render(request, "tollbridge.html", page="done", sid=sid, done=WEAKNESSES[key]["path"])
 
 
-# --- Scorecard and leaderboard ----------------------------------------------------------------------
+# --- Stage view: three acts and the leaderboard -----------------------------------------------------
 
 
-@app.get("/scorecard", response_class=HTMLResponse)
-def scorecard(request: Request, drill: str | None = None):
-    drills = state.all_drills()
-    selected = state.get(drill) if drill else (drills[-1] if drills else None)
-    nxt = integrations.recall(selected["persona"]) if selected else []
-    return _render(
-        request,
-        "scorecard.html",
-        drills=drills,
-        selected=selected,
-        weaknesses=WEAKNESSES,
-        personas=PERSONAS,
-        next_attack=nxt[-1] if nxt else None,
-        blast_kinds=[f"blast:{k}" for k in WEAKNESSES],
-    )
+@app.get("/stage", response_class=HTMLResponse)
+def stage(request: Request, drill: str | None = None):
+    return _render(request, "stage.html", drill_id=drill or "", personas=PERSONAS, weaknesses=WEAKNESSES,
+                   roles=HOLO_ROLES)
+
+
+@app.get("/scorecard")
+def scorecard(drill: str | None = None):
+    return RedirectResponse(f"/stage?drill={drill}" if drill else "/stage", status_code=307)
+
+
+@app.get("/api/memory/{persona}")
+def memory(persona: str):
+    nxt = integrations.recall(persona)
+    return {"next": nxt[-1] if nxt else None}
 
 
 @app.get("/healthz")
@@ -242,4 +307,4 @@ def healthz():
 @app.post("/admin/reset")
 def admin_reset():
     state.reset()
-    return RedirectResponse("/scorecard", status_code=303)
+    return RedirectResponse("/stage", status_code=303)
