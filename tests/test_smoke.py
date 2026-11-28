@@ -380,3 +380,10 @@ def test_split_view_frames_the_laptop_and_the_stage(client):
     drill = state.create_drill("J", "ffion")
     html = client.get(f"/split/{drill['id']}").text
     assert f'src="/laptop/{drill["id"]}"' in html and f'src="/stage?drill={drill["id"]}"' in html
+
+
+def test_sarah_lines_are_personalised(client):
+    drill = state.create_drill("J", "ffion")
+    state.update(drill["id"], recon={**main.CACHED_RECON["ffion"], "first_name": "Alex"})
+    lines = client.get(f"/api/drills/{drill['id']}/sarah-lines").json()
+    assert lines[0].startswith("Hi Alex,") and len(lines) == 5
