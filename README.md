@@ -11,6 +11,16 @@
 <p align="center"><strong>ElevenLabs speaks. Holo acts. Incident.io responds. Cognee remembers.</strong><br>
 Social-engineering drills that feel real, so your team meets the Binance attack before attackers do.</p>
 
+## Try it live
+
+| | Link |
+| --- | --- |
+| Start a drill (judges) | **https://transcript-missed-audio-long.trycloudflare.com/join** |
+| Stage view (big screen) | https://transcript-missed-audio-long.trycloudflare.com/stage |
+| Simulated world | https://transcript-missed-audio-long.trycloudflare.com/ |
+
+Live during the Computer Use Agents Hackathon (London, 28 Nov 2026), served from the team's laptop through a Cloudflare tunnel with real Holo sessions. If the link is down, run it yourself (below): without keys it replays recorded Holo runs.
+
 ## At a glance
 
 ![Pretext overview](docs/architecture/overview.svg)
@@ -47,6 +57,14 @@ uv run pytest -q
 | `ELEVENLABS_AGENT_ID` | The recruiter call pop-up |
 | `INCIDENT_IO_ALERT_URL`, `INCIDENT_IO_TOKEN` | Breach incidents and training tickets |
 | `LLM_API_KEY` | Cognee memory |
+
+### Set up Incident.io in 3 minutes
+
+1. In incident.io, add an alert source and choose **HTTP** ([alert sources](https://docs.incident.io/alerts/alert-sources)).
+2. Copy its URL (`https://api.incident.io/v2/alert_events/http/<id>`) into `INCIDENT_IO_ALERT_URL` and its secret into `INCIDENT_IO_TOKEN` (sent as `Authorization: Bearer`). If the URL already ends in `?token=...`, the token can stay empty.
+3. Optional: add an alert route ([auto-create incidents](https://docs.incident.io/incidents/auto-create)) that creates an incident when the alert's `metadata.kind` is `breach`, and a lower-urgency one (or a follow-up only) for `training`.
+
+Each drill sends `title`, `status: firing`, `description`, `deduplication_key` (`pretext-breach-<id>` / `pretext-training-<id>`), `metadata` and a `source_url` back to `/stage?drill=<id>`, as in the [HTTP alert event API](https://docs.incident.io/api-reference/alert-events-v2/create).
 
 ## Demo
 

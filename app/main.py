@@ -54,20 +54,55 @@ def _set_holo(drill_id: str, role: str, **fields) -> None:
     state.update(drill_id, holo=roles)
 
 
-def _holo_role(drill_id: str, role: str, run: Callable[[holo.Hooks], dict], fallback: Callable[[], dict]):
-    """Run one Holo role live when a key is set; otherwise (or on failure) use the cached result."""
+PROFILE_RECON_TIMEOUT = 30.0  # seconds to wait for live recon of a judge's real profile before using the cache
+
+
+def _run_with_timeout(run: Callable[[], dict], timeout: float) -> dict:
+    """Run in a worker thread; raise TimeoutError if it hasn't returned in time (a late result is ignored)."""
+    box: dict = {}
+
+    def work():
+        try:
+            box["result"] = run()
+        except Exception as exc:  # noqa: BLE001 - re-raised in the caller
+            box["error"] = exc
+
+    worker = threading.Thread(target=work, daemon=True)
+    worker.start()
+    worker.join(timeout)
+    if worker.is_alive():
+        raise TimeoutError(f"no result within {timeout:g} s")
+    if "error" in box:
+        raise box["error"]
+    return box["result"]
+
+
+def _holo_role(
+    drill_id: str,
+    role: str,
+    run: Callable[[holo.Hooks], dict],
+    fallback: Callable[[], dict],
+    timeout: float | None = None,
+):
+    """Run one Holo role live when a key is set; otherwise (or on failure or timeout) use the cached result."""
     if holo.enabled():
         _set_holo(drill_id, role, status="starting")
+        stale = threading.Event()  # set on failure so a late run's hooks can't overwrite the cached status
+
+        def live(fn):
+            return lambda *a: None if stale.is_set() else fn(*a)
+
         try:
             hooks = holo.Hooks(
-                on_live=lambda url: _set_holo(drill_id, role, status="running", live=url),
-                on_say=lambda text: _set_holo(drill_id, role, say=text),
-                on_finding=lambda key, ev: state.add_event(drill_id, f"blast:{key}", ev, prefer=True),
+                on_live=live(lambda url: _set_holo(drill_id, role, status="running", live=url)),
+                on_say=live(lambda text: _set_holo(drill_id, role, say=text)),
+                on_finding=live(lambda key, ev: state.add_event(drill_id, f"blast:{key}", ev, prefer=True)),
             )
-            result = run(hooks)
+            result = run(hooks) if timeout is None else _run_with_timeout(lambda: run(hooks), timeout)
             _set_holo(drill_id, role, status="done")
             return result
         except Exception as exc:  # noqa: BLE001 - any failure falls back to the cached run
+            stale.set()
             log.warning("holo %s failed, using cached run: %s", role, exc)
     _set_holo(drill_id, role, status="running")
     time.sleep(2)  # let the role show as running on stage
@@ -145,7 +180,10 @@ def _run_attack_prep(drill_id: str) -> None:
     drill = state.get(drill_id)
     target = drill["profile_url"] or f"{public_url()}/profiles/{drill['persona']}"
     state.add_event(drill_id, "recon_started", f"Holo is reading {target}")
-    recon = _holo_role(drill_id, "recon", lambda h: holo.recon(target, h), lambda: CACHED_RECON[drill["persona"]])
+    timeout = PROFILE_RECON_TIMEOUT if drill["profile_url"] else None
+    recon = _holo_role(
+        drill_id, "recon", lambda h: holo.recon(target, h), lambda: CACHED_RECON[drill["persona"]], timeout
+    )
     state.update(drill_id, recon=recon)
     state.add_event(drill_id, "recon_done", recon["hook"])
 
