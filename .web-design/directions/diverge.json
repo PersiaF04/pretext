@@ -1,0 +1,192 @@
+{
+ "status": "PASS",
+ "problems": [],
+ "directions": [
+  {
+   "name": "a",
+   "target": "a.html",
+   "concept": "The page behaves like an investigator's evidence board because the attack was assembled from the trainee's own public posts, and each attack line is pinned by red thread to the post it came from.",
+   "signature": "Red thread lines from each public crumb to the attack artefact it produced.",
+   "references": [
+    "pudding-2019",
+    "businessweek-2019",
+    "pentagram-2019"
+   ],
+   "refTypes": [
+    "editorial",
+    "portfolio"
+   ],
+   "tells": [
+    "mono-labels",
+    "warm-accent"
+   ],
+   "clusters": {
+    "saas-default": [],
+    "warm-editorial": [
+     "mono-labels",
+     "warm-accent"
+    ],
+    "dark-glow": []
+   },
+   "features": {
+    "head": "Archivo Narrow",
+    "body": "IBM Plex Sans",
+    "headClass": "sans",
+    "bodyClass": "sans",
+    "groundL": 0.93,
+    "groundHue": 250,
+    "groundC": 0.01,
+    "temp": "neutral",
+    "dark": false,
+    "accentHue": 27,
+    "accent": "#cc2827",
+    "density": 594.9074074074074,
+    "media": 0.49,
+    "centred": false,
+    "h1ratio": 3.8117647058823527,
+    "cols": 4
+   },
+   "shots": {
+    "desktop": "C:\\Users\\persi\\pretext\\.web-design\\directions\\a-1440.png",
+    "mobile": "C:\\Users\\persi\\pretext\\.web-design\\directions\\a-390.png"
+   },
+   "assets": "Priya persona profile excerpts and the cached recon email from app/personas.py"
+  },
+  {
+   "name": "b",
+   "target": "b.html",
+   "concept": "The page behaves like a blast map because one slip spreads outward from the person to the laptop to the company's most valuable systems, and each ring lights as Holo reaches it.",
+   "signature": "A radial blast map centred on the trainee, compromised systems filled solid, each labelled with the control that would have stopped it.",
+   "references": [
+    "linear-2026",
+    "robinhood-2018",
+    "warp-2026"
+   ],
+   "refTypes": [
+    "dev-tool",
+    "consumer-app"
+   ],
+   "tells": [
+    "mono-labels",
+    "dark-ground"
+   ],
+   "clusters": {
+    "saas-default": [],
+    "warm-editorial": [
+     "mono-labels"
+    ],
+    "dark-glow": [
+     "dark-ground"
+    ]
+   },
+   "features": {
+    "head": "Sora",
+    "body": "Sora",
+    "headClass": "sans",
+    "bodyClass": "sans",
+    "groundL": 0.24,
+    "groundHue": 245,
+    "groundC": 0.03,
+    "temp": "cool",
+    "dark": true,
+    "accentHue": 15,
+    "accent": "#f7305d",
+    "density": 309.41358024691357,
+    "media": 0.47,
+    "centred": false,
+    "h1ratio": 4.430769230769231,
+    "cols": 1
+   },
+   "shots": {
+    "desktop": "C:\\Users\\persi\\pretext\\.web-design\\directions\\b-1440.png",
+    "mobile": "C:\\Users\\persi\\pretext\\.web-design\\directions\\b-390.png"
+   },
+   "assets": "The four planted Northwind weaknesses and controls from app/personas.py WEAKNESSES"
+  },
+  {
+   "name": "c",
+   "target": "c.html",
+   "concept": "The page behaves like a flight recorder because a breach is investigated second by second, and the slip at 2:05 is the hinge everything after it depends on.",
+   "signature": "A huge time-to-breach clock over a ticked timeline; the slip at 2:05 is the only solid red mark, everything after it is the consequence.",
+   "references": [
+    "increment-2019",
+    "teenage-engineering-2019",
+    "apple-iphone-17-pro-2026"
+   ],
+   "refTypes": [
+    "editorial",
+    "landing",
+    "consumer-app"
+   ],
+   "tells": [
+    "mono-labels",
+    "warm-accent"
+   ],
+   "clusters": {
+    "saas-default": [],
+    "warm-editorial": [
+     "mono-labels",
+     "warm-accent"
+    ],
+    "dark-glow": []
+   },
+   "features": {
+    "head": "Instrument Sans",
+    "body": "Instrument Sans",
+    "headClass": "sans",
+    "bodyClass": "sans",
+    "groundL": 0.975,
+    "groundHue": 95,
+    "groundC": 0.006,
+    "temp": "neutral",
+    "dark": false,
+    "accentHue": 25,
+    "accent": "#d81327",
+    "density": 410.4938271604938,
+    "media": 0,
+    "centred": false,
+    "h1ratio": 2.6285714285714286,
+    "cols": 11
+   },
+   "shots": {
+    "desktop": "C:\\Users\\persi\\pretext\\.web-design\\directions\\c-1440.png",
+    "mobile": "C:\\Users\\persi\\pretext\\.web-design\\directions\\c-390.png"
+   },
+   "assets": "Drill event log (recon, email, DM, invite, call, setup.sh, four blast paths) from the app's state"
+  }
+ ],
+ "pairs": [
+  {
+   "a": "a",
+   "b": "b",
+   "type": 0.75,
+   "colour": 0.81,
+   "density": 0.29,
+   "layout": 0.36,
+   "overall": 0.6
+  },
+  {
+   "a": "a",
+   "b": "c",
+   "type": 0.75,
+   "colour": 0.02,
+   "density": 0.64,
+   "layout": 0.42,
+   "overall": 0.43
+  },
+  {
+   "a": "b",
+   "b": "c",
+   "type": 0.75,
+   "colour": 0.81,
+   "density": 0.58,
+   "layout": 0.48,
+   "overall": 0.68
+  }
+ ],
+ "recommendation": {
+  "name": "b",
+  "why": "fewest cluster tells (2) and furthest from the others (min distance 0.6)"
+ },
+ "sheet": "C:\\Users\\persi\\pretext\\.web-design\\directions\\sheet.jpg"
+}

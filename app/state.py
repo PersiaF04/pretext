@@ -32,8 +32,11 @@ def create_drill(judge: str, persona: str, profile_url: str | None = None) -> di
         "status": "active",  # active | caught | passed
         "bitten_at": None,
         "recon": None,
-        "live_urls": {},
+        "live_urls": {},  # legacy
         "events": [],
+        "holo": {},  # role -> {"status": running|done|cached, "live": url}
+        "campaign_sent": False,
+        "coach": None,
     }
     with _lock:
         _drills[drill["id"]] = drill

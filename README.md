@@ -24,7 +24,7 @@ Pretext re-enacts the attack, safely:
 1. **Holo does recon** on a fictional employee's public footprint and writes the attack: a hook, a spear-phishing email, a call brief.
 2. **The campaign builds trust:** email, DM, calendar invite, then the **ElevenLabs** recruiter's call, in the browser.
 3. **The bait** is a take-home `setup.sh` that only reports that it ran.
-4. **Holo explores the blast radius** with the stolen session on Northwind Exchange, a fictional admin panel with planted weaknesses.
+4. **Holo explores the blast radius** with the stolen session on Tollbridge Exchange, a fictional admin panel with planted weaknesses.
 5. **Incident.io** fires a breach incident and a training ticket on what to work on.
 6. **Cognee remembers** which attacks worked, so the next drill reuses and tweaks a proven one, unique to each person.
 
@@ -72,7 +72,7 @@ C4Context
   System_Ext(cog, "Cognee")
   Rel(judge, pretext, "Plays a persona, gets drilled")
   Rel(pretext, h, "Recon and blast-radius sessions")
-  Rel(h, pretext, "Cloud browser reads profiles, attacks Northwind")
+  Rel(h, pretext, "Cloud browser reads profiles, attacks Tollbridge")
   Rel(judge, el, "Recruiter call in the browser")
   Rel(pretext, inc, "Breach incident, training ticket")
   Rel(inc, trainer, "Tickets")
@@ -83,10 +83,10 @@ C4Context
 C4Container
   Person(judge, "Judge")
   System_Boundary(p, "Pretext (FastAPI)") {
-    Container(world, "Simulated world", "/profiles, /apex")
+    Container(world, "Simulated world", "/profiles, /halden")
     Container(laptop, "Laptop", "/join, /laptop")
     Container(canary, "Canary", "/canary/*")
-    Container(nw, "Northwind admin", "/northwind/*")
+    Container(nw, "Tollbridge admin", "/tollbridge/*")
     Container(score, "Scorecard", "/scorecard")
     ContainerDb(store, "Drill state", "data/state.json")
   }

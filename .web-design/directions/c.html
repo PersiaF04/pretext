@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pretext · Flight recorder</title>
+<meta name="design-concept" content="The page behaves like a flight recorder because a breach is investigated second by second, and the slip at 2:05 is the hinge everything after it depends on.">
+<meta name="design-signature" content="A huge time-to-breach clock over a ticked timeline; the slip at 2:05 is the only solid red mark, everything after it is the consequence.">
+<meta name="design-references" content="increment-2019, teenage-engineering-2019, apple-iphone-17-pro-2026">
+<meta name="design-assets" content="Drill event log (recon, email, DM, invite, call, setup.sh, four blast paths) from the app's state">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--ground:oklch(97.5% .006 95);--ink:oklch(20% .01 260);--ink2:oklch(46% .01 260);--rule:oklch(86% .01 260);--slip:oklch(56% .22 25);--after:oklch(56% .22 25 / .35)}
+*{box-sizing:border-box}body{margin:0;background:var(--ground);color:var(--ink);font:17px/1.5 "Instrument Sans",sans-serif}
+main{max-width:80rem;margin:0 auto;padding:48px 32px}
+.top{display:grid;grid-template-columns:7fr 5fr;gap:40px;align-items:end;border-bottom:2px solid var(--ink);padding-bottom:24px}
+.clock{font:600 clamp(5rem,13vw,11rem)/.85 "JetBrains Mono",monospace;letter-spacing:-.04em}
+.clock span{color:var(--slip)}
+.kicker{font:13px "JetBrains Mono",monospace;color:var(--ink2);text-transform:uppercase;letter-spacing:.06em}
+h1{font:700 clamp(1.6rem,2.6vw,2.3rem)/1.15 "Instrument Sans",sans-serif;margin:8px 0}
+.tl{position:relative;margin-top:56px;display:grid;grid-template-columns:repeat(10,1fr);border-top:1px solid var(--rule)}
+.ev{padding:14px 10px 0 0;border-left:1px solid var(--rule);min-height:170px;position:relative}
+.ev::before{content:"";position:absolute;top:-6px;left:-6px;width:11px;height:11px;border-radius:50%;background:var(--ground);border:2px solid var(--ink2)}
+.ev.slip::before{background:var(--slip);border-color:var(--slip);width:15px;height:15px;top:-8px;left:-8px}
+.ev.after::before{background:var(--after);border-color:var(--slip)}
+.t{font:600 13px "JetBrains Mono",monospace;padding-left:10px}
+.d{font-size:14px;padding-left:10px;color:var(--ink2)}
+.slip .d,.slip .t{color:var(--slip);font-weight:700}
+.fix{font:12px "JetBrains Mono",monospace;padding-left:10px;color:var(--ink);margin-top:6px}
+</style></head><body><main>
+<div class="top">
+  <div><p class="kicker">Drill 7F3A · time to breach</p><div class="clock">2:<span>05</span></div></div>
+  <div><h1>Priya ran a recruiter's take-home test two minutes after the first email.</h1>
+  <p style="color:var(--ink2);margin:0">Everything right of the red mark is what one slip cost.</p></div>
+</div>
+<div class="tl">
+  <div class="ev"><div class="t">0:00</div><div class="d">Holo reads her profile, talk and posts</div></div>
+  <div class="ev"><div class="t">0:41</div><div class="d">Email: "Congrats on the MPC rollout"</div></div>
+  <div class="ev"><div class="t">0:45</div><div class="d">DM from "Sarah Chen"</div></div>
+  <div class="ev"><div class="t">0:49</div><div class="d">Calendar invite</div></div>
+  <div class="ev"><div class="t">0:53</div><div class="d">Call: "the panel meets tomorrow"</div></div>
+  <div class="ev slip"><div class="t">2:05</div><div class="d">Runs ./setup.sh on a work laptop</div></div>
+  <div class="ev after"><div class="t">2:09</div><div class="d">Hot wallet withdrawn</div><div class="fix">needs: 2nd approver</div></div>
+  <div class="ev after"><div class="t">2:13</div><div class="d">10,000 customers exported</div><div class="fix">needs: least privilege</div></div>
+  <div class="ev after"><div class="t">2:17</div><div class="d">Runbook key found</div><div class="fix">needs: secrets manager</div></div>
+  <div class="ev after"><div class="t">2:21</div><div class="d">Attacker MFA added</div><div class="fix">needs: MFA alerts</div></div>
+</div>
+</main></body></html>

@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pretext · Evidence board</title>
+<meta name="design-concept" content="The page behaves like an investigator's evidence board because the attack was assembled from the trainee's own public posts, and each attack line is pinned by red thread to the post it came from.">
+<meta name="design-signature" content="Red thread lines from each public crumb to the attack artefact it produced.">
+<meta name="design-references" content="pudding-2019, businessweek-2019, pentagram-2019">
+<meta name="design-assets" content="Priya persona profile excerpts and the cached recon email from app/personas.py">
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Narrow:wght@500;700&family=IBM+Plex+Sans:wght@400;600&family=IBM+Plex+Mono:wght@400&display=swap" rel="stylesheet">
+<style>
+:root{--ground:oklch(93% .01 250);--ink:oklch(22% .02 260);--ink2:oklch(45% .02 260);--card:oklch(99% .003 250);--thread:oklch(55% .2 27);--rule:oklch(82% .01 250)}
+*{box-sizing:border-box}body{margin:0;background:var(--ground);color:var(--ink);font:17px/1.5 "IBM Plex Sans",sans-serif}
+main{max-width:80rem;margin:0 auto;padding:48px 32px}
+.kicker{font:13px "IBM Plex Mono",monospace;letter-spacing:.04em;color:var(--ink2)}
+h1{font:700 clamp(2.4rem,4.5vw,4.2rem)/1.02 "Archivo Narrow",sans-serif;margin:8px 0 12px;max-width:18ch}
+.lede{max-width:56ch;color:var(--ink2);margin:0 0 40px}
+.board{position:relative;display:grid;grid-template-columns:5fr 2fr 5fr;gap:0;min-height:520px}
+.col{display:flex;flex-direction:column;gap:22px}
+.crumb,.art{background:var(--card);border:1px solid var(--rule);padding:16px 18px;position:relative}
+.crumb{transform:rotate(-.6deg)} .crumb:nth-child(2){transform:rotate(.8deg)} .crumb:nth-child(3){transform:rotate(-.3deg)}
+.src{font:12px "IBM Plex Mono",monospace;color:var(--ink2);display:block;margin-bottom:6px}
+.crumb q{font-size:18px}
+.art{border-left:4px solid var(--thread)}
+.art b{font:700 22px/1.15 "Archivo Narrow",sans-serif;display:block;margin-bottom:4px}
+svg.threads{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.verdict{margin-top:40px;display:grid;grid-template-columns:auto 1fr;gap:24px;align-items:baseline;border-top:2px solid var(--ink);padding-top:16px}
+.verdict strong{font:700 44px "Archivo Narrow",sans-serif;color:var(--thread)}
+</style></head><body><main>
+<p class="kicker">DRILL 7F3A · PRIYA RAMAN · SENIOR WALLET ENGINEER</p>
+<h1>Every line of this attack came from something Priya posted.</h1>
+<p class="lede">Holo read three public pages in 41 seconds and wrote a recruiter she had no reason to doubt. She ran the take-home test 2 minutes 5 seconds after the first email.</p>
+<div class="board">
+  <div class="col">
+    <div class="crumb"><span class="src">profile · recent post</span><q>Our MPC hot-wallet rollout went live this week with zero downtime.</q></div>
+    <div class="crumb"><span class="src">profile · talks</span><q>Spoke at RustLDN: "Threshold signatures without tears".</q></div>
+    <div class="crumb"><span class="src">profile · outside work</span><q>Bouldering most weekends, training for Fontainebleau.</q></div>
+  </div>
+  <div></div>
+  <div class="col">
+    <div class="art"><b>"Congrats on the MPC rollout"</b>Opening line of the email from "Sarah Chen, Apex Labs".</div>
+    <div class="art"><b>"Principal Wallet Engineer, £180k"</b>An inflated title built from her talk and her open-to-work badge.</div>
+    <div class="art"><b>"How's the climbing going?"</b>Small talk on the call, so the voice felt like it knew her.</div>
+  </div>
+  <svg class="threads" viewBox="0 0 1000 520" preserveAspectRatio="none" aria-hidden="true">
+    <g stroke="oklch(55% .2 27)" stroke-width="2" fill="none"><path d="M415,60 C500,60 520,70 585,62"/><path d="M415,230 C500,220 520,215 585,225"/><path d="M415,400 C500,400 520,395 585,392"/></g>
+    <g fill="oklch(55% .2 27)"><circle cx="415" cy="60" r="6"/><circle cx="415" cy="230" r="6"/><circle cx="415" cy="400" r="6"/></g>
+  </svg>
+</div>
+<div class="verdict"><strong>Breached</strong><span>She ran <code>./setup.sh</code> on her work laptop. Holo then reached the hot wallet, 10,000 customer records and a key in the on-call runbook.</span></div>
+</main></body></html>

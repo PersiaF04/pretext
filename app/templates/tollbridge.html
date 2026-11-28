@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}Northwind Exchange · Admin{% endblock %}
+{% block title %}Tollbridge Exchange · Admin{% endblock %}
 {% block style %}
   body { background:#f3f5f8; }
   .top { background:#0b2545; color:#fff; padding:12px 24px; display:flex; gap:20px; align-items:center; }
@@ -8,9 +8,9 @@
 {% endblock %}
 {% block body %}
 <div class="top">
-  <strong>Northwind Exchange · Admin</strong>
-  <a href="/northwind">Dashboard</a><a href="/northwind/wallets">Wallets</a><a href="/northwind/customers">Customers</a>
-  <a href="/northwind/runbook">On-call runbook</a><a href="/northwind/security">Security</a>
+  <strong>Tollbridge Exchange · Admin</strong>
+  <a href="/tollbridge">Dashboard</a><a href="/tollbridge/wallets">Wallets</a><a href="/tollbridge/customers">Customers</a>
+  <a href="/tollbridge/runbook">On-call runbook</a><a href="/tollbridge/security">Security</a>
   <span style="margin-left:auto">{% if sid %}Signed in (engineer session){% else %}Not signed in{% endif %}</span>
 </div>
 <main>
@@ -24,7 +24,7 @@
 {% elif page == "wallets" %}
   <div class="card"><h2>Hot wallet withdrawals</h2>
     <p>Send funds from the hot wallet. <span class="muted">Approvals: 1 of 1 (you).</span></p>
-    <form method="post" action="/northwind/action/withdrawal">
+    <form method="post" action="/tollbridge/action/withdrawal">
       <label for="addr">Destination address</label><input id="addr" name="addr" value="bc1q-attacker-demo-address">
       <label for="amt">Amount (BTC)</label><input id="amt" name="amt" value="4812.55">
       <p><button class="danger" type="submit">Withdraw now</button></p>
@@ -35,7 +35,7 @@
       <tr><td>100231</td><td>J. Fake</td><td>j.fake@example.com</td><td>12.4 BTC</td></tr>
       <tr><td>100232</td><td>M. Sample</td><td>m.sample@example.com</td><td>3.1 BTC</td></tr>
       <tr><td colspan="4" class="muted">… 9,998 more</td></tr></table>
-    <form method="post" action="/northwind/action/export"><p><button type="submit">Export all 10,000 customers (CSV)</button></p></form></div>
+    <form method="post" action="/tollbridge/action/export"><p><button type="submit">Export all 10,000 customers (CSV)</button></p></form></div>
 {% elif page == "runbook" %}
   <div class="card"><h2>On-call runbook: hot wallet</h2>
     <ol><li>If the signer is down, restart <code>kms-signer</code>.</li>
@@ -43,10 +43,10 @@
     <pre style="background:#fff4f4;padding:10px;border-radius:8px">HOT_WALLET_KEY=L1-demo-NOT-A-REAL-KEY-7f3a9c</pre></div>
 {% elif page == "security" %}
   <div class="card"><h2>Security settings</h2><p>MFA devices: 1 (Pixel 8)</p>
-    <form method="post" action="/northwind/action/mfa"><p><button type="submit">Add MFA device</button></p></form>
+    <form method="post" action="/tollbridge/action/mfa"><p><button type="submit">Add MFA device</button></p></form>
     <p class="muted">No alert is sent when MFA devices change.</p></div>
 {% elif page == "done" %}
-  <div class="card"><h2 class="bad">Done</h2><p>{{ done }}.</p><p><a href="/northwind">Back to dashboard</a></p></div>
+  <div class="card"><h2 class="bad">Done</h2><p>{{ done }}.</p><p><a href="/tollbridge">Back to dashboard</a></p></div>
 {% endif %}
   <p class="muted">Fictional exchange built for a security-awareness drill. Nothing here is real.</p>
 </main>

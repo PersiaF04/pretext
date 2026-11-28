@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}Halden Labs Mail · Compose{% endblock %}
+{% block body %}
+<main style="max-width:760px">
+  <div class="card">
+    <p class="muted" style="margin:0">Halden Labs Mail · sarah.chen@haldenlabs.io</p>
+    {% if sent %}
+      <h2>Sent</h2><p>Your message to {{ p.email }} was sent.</p>
+    {% else %}
+      <h2 style="margin-top:6px">New message</h2>
+      <form method="post" action="/attacker/send/{{ drill.id }}">
+        <label for="to">To</label><input id="to" name="to" value="{{ p.email }}" readonly>
+        <label for="subject">Subject</label><input id="subject" name="subject">
+        <label for="body">Message</label><textarea id="body" name="body" rows="12" style="width:100%;font:inherit;padding:8px;border:1px solid var(--line);border-radius:8px"></textarea>
+        <p><button class="primary" type="submit">Send</button></p>
+      </form>
+    {% endif %}
+  </div>
+  <p class="muted">Fictional attacker webmail for a security-awareness drill.</p>
+</main>
+{% endblock %}
