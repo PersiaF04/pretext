@@ -9,7 +9,7 @@
 </p>
 
 <p align="center"><strong>ElevenLabs speaks. Holo acts. Incident.io responds. Cognee remembers.</strong><br>
-Social-engineering drills that feel real, so your team meets the Binance attack before attackers do.</p>
+Social-engineering drills that feel real. Holo runs the attack on your team first, safely, and no two drills are the same.</p>
 
 ## Try it live
 
