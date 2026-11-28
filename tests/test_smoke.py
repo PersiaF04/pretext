@@ -210,6 +210,8 @@ class _FakeThread:
 
 
 def test_memory_works_without_cognee(monkeypatch, tmp_path):
+    for var in ("COGNEE_SERVICE_URL", "COGNEE_API_KEY", "COGNEE_TENANT_ID"):
+        monkeypatch.delenv(var, raising=False)  # ignore the laptop's real .env
     import sys
 
     from app import integrations
@@ -397,6 +399,8 @@ def test_linkedin_headline_lands_in_the_email():
 
 
 def test_cognee_cloud_remember_and_insight(monkeypatch, tmp_path):
+    for var in ("COGNEE_SERVICE_URL", "COGNEE_API_KEY", "COGNEE_TENANT_ID"):
+        monkeypatch.delenv(var, raising=False)  # ignore the laptop's real .env
     from app import integrations
 
     monkeypatch.setattr(integrations, "MEMORY_FILE", tmp_path / "memory.json")

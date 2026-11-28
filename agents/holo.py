@@ -218,7 +218,10 @@ def recon(profile_url: str, hooks: Hooks, level: int = 1, linkedin: str | None =
         "(their role, a recent post, a talk or project, a hobby). Then answer with the facts exactly as shown and "
         "one flattering opening sentence a recruiter would send them."
     )
-    return compose_attack(Recon.model_validate(_run(agent, task, hooks, 15, 120, [])).model_dump(), level)
+    facts = Recon.model_validate(_run(agent, task, hooks, 15, 120, [])).model_dump()
+    if not linkedin:
+        facts["linkedin_headline"] = ""  # never claim a LinkedIn lookup that did not happen
+    return compose_attack(facts, level)
 
 
 def send_campaign(compose_url: str, recon_result: dict, hooks: Hooks) -> dict:
