@@ -12,6 +12,10 @@
 <p align="center"><strong>ElevenLabs speaks. Holo acts. Incident.io responds. Cognee remembers.</strong><br>
 Social-engineering drills that feel real. Holo runs the attack on your team first, safely, and no two drills are the same.</p>
 
+## Demo video
+
+[**Watch the 1:48 demo**](https://github.com/PersiaF04/pretext/releases/download/harness-videos-47/walkthrough.mp4): a live drill in split screen, with the trainee's screen on the left and Holo's side on the right.
+
 ## Try it live
 
 ### **[https://pretext-drill.vercel.app](https://pretext-drill.vercel.app)**
