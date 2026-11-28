@@ -1,14 +1,17 @@
 """Incident.io and memory hooks. Each one no-ops cleanly when its keys are missing."""
 
+import asyncio
 import json
 import logging
 import os
+import threading
 from pathlib import Path
 
 import httpx
 
 log = logging.getLogger("pretext.integrations")
 MEMORY_FILE = Path(__file__).resolve().parent.parent / "data" / "memory.json"
+COGNEE_DATASET = "pretext-attacks"
 
 
 def _alert(title: str, description: str, dedup_key: str, metadata: dict) -> None:
@@ -51,20 +54,54 @@ def raise_training_ticket(drill: dict, focus: list[str]) -> None:
     )
 
 
-# Memory of which attacks worked on whom. Local JSON for now; Kar swaps in Cognee behind these two calls.
+# Memory of which attacks worked on whom. The JSON file is the source of truth and the fast path;
+# Cognee (optional extra, needs LLM_API_KEY) also gets a text record so it can build a graph of attacks.
+def _cognee():
+    """The cognee module when it is installed and has an LLM key, else None."""
+    if not os.environ.get("LLM_API_KEY"):
+        return None
+    try:
+        import cognee
+    except Exception as exc:  # noqa: BLE001 - not installed, or a broken install
+        log.info("cognee unavailable: %s", exc)
+        return None
+    return cognee
+
+
+def _cognee_text(record: dict) -> str:
+    weak = ", ".join(record["weaknesses"]) or "none"
+    return (f"Drill on {record['persona']}: outcome {record['outcome']}. Bait: {record['bait']}. "
+            f"Hook: {record['hook'] or 'none'}. Weaknesses reached: {weak}.")
+
+
+def _cognee_store(cognee, text: str) -> None:
+    async def run():
+        await cognee.add(text, dataset_name=COGNEE_DATASET)
+        await cognee.cognify(datasets=[COGNEE_DATASET])
+
+    try:
+        asyncio.run(run())
+    except Exception as exc:  # noqa: BLE001 - memory must never break a drill
+        log.warning("cognee remember failed: %s", exc)
+
+
 def remember(drill: dict) -> None:
     memory = json.loads(MEMORY_FILE.read_text(encoding="utf-8")) if MEMORY_FILE.exists() else []
-    memory.append(
-        {
-            "persona": drill["persona"],
-            "outcome": drill["status"],
-            "hook": (drill.get("recon") or {}).get("hook"),
-            "bait": "take-home test",
-            "weaknesses": [e["kind"][6:] for e in drill["events"] if e["kind"].startswith("blast:")],
-        }
-    )
+    record = {
+        "persona": drill["persona"],
+        "outcome": drill["status"],
+        "hook": (drill.get("recon") or {}).get("hook"),
+        "bait": "take-home test",
+        "weaknesses": [e["kind"][6:] for e in drill["events"] if e["kind"].startswith("blast:")],
+    }
+    memory.append(record)
     MEMORY_FILE.parent.mkdir(exist_ok=True)
     MEMORY_FILE.write_text(json.dumps(memory, indent=2), encoding="utf-8")
+    cognee = _cognee()
+    if cognee is None:
+        log.info("cognee not configured; memory kept in %s only", MEMORY_FILE.name)
+        return
+    threading.Thread(target=_cognee_store, args=(cognee, _cognee_text(record)), daemon=True).start()
 
 
 def recall(persona: str) -> list[dict]:

@@ -100,3 +100,43 @@ def test_compose_attack_reads_like_a_real_recruiter_email():
     assert out["email_subject"] == "Principal Wallet Engineer role at Halden Labs (saw your work)"
     assert out["email_body"].startswith("Hi Ffion,\n\nYour MPC rollout post was great.")
     assert "phish" not in (out["email_subject"] + out["email_body"]).lower()
+
+
+def _drill(persona, status):
+    return {"persona": persona, "status": status, "recon": {"hook": "h"}, "events": [{"kind": "blast:runbook"}]}
+
+
+class _FakeThread:
+    started = []
+
+    def __init__(self, target, args, daemon):
+        self.args = args
+
+    def start(self):
+        _FakeThread.started.append(self.args)
+
+
+def test_memory_works_without_cognee(monkeypatch, tmp_path):
+    import sys
+
+    from app import integrations
+
+    monkeypatch.setattr(integrations, "MEMORY_FILE", tmp_path / "memory.json")
+    monkeypatch.setattr(integrations.threading, "Thread", _FakeThread)
+    monkeypatch.setitem(sys.modules, "cognee", None)  # not installed: import raises ImportError
+    monkeypatch.setenv("LLM_API_KEY", "k")
+    integrations.remember(_drill("ffion", "caught"))
+    integrations.remember(_drill("ffion", "passed"))
+    assert integrations.recall("ffion") == []
+    assert integrations.recall("other") == [
+        {"persona": "ffion", "outcome": "caught", "hook": "h", "bait": "take-home test", "weaknesses": ["runbook"]}
+    ]
+
+    monkeypatch.setitem(sys.modules, "cognee", object())  # installed, but no key: skipped
+    monkeypatch.delenv("LLM_API_KEY")
+    integrations.remember(_drill("ffion", "caught"))
+    assert _FakeThread.started == []
+
+    monkeypatch.setenv("LLM_API_KEY", "k")  # installed and keyed: stored in the background
+    integrations.remember(_drill("ffion", "caught"))
+    assert len(_FakeThread.started) == 1 and "ffion" in _FakeThread.started[0][1]
