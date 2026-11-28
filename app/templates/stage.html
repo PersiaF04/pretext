@@ -427,8 +427,9 @@ async function renderBoard(all) {
   const cur = all.find((d) => d.id === drillId);
   if (cur) {
     const m = await (await fetch(`/api/memory/${cur.persona}`)).json();
-    $("next").hidden = !m.next;
+    $("next").hidden = !m.next && !m.insight;
     if (m.next) $("next").innerHTML = `<span class="kicker">Next drill, from memory</span><br>An attack that worked on ${esc(PERSONAS[m.next.persona].name)} (“${esc(m.next.hook)}”), tweaked for ${esc(first(cur))}.`;
+    if (m.insight) $("next").innerHTML = `<span class="kicker">Cognee · next drill, from memory</span><br>${esc(m.insight)}`;
   }
 }
 

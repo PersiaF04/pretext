@@ -160,6 +160,48 @@ def _cognee_store(cognee, text: str) -> None:
         log.warning("cognee remember failed: %s", exc)
 
 
+def _cognee_cloud() -> tuple[str, dict] | None:
+    """Cognee Cloud (hosted): base URL + auth headers when COGNEE_SERVICE_URL and COGNEE_API_KEY are set."""
+    base, key = os.environ.get("COGNEE_SERVICE_URL", "").rstrip("/"), os.environ.get("COGNEE_API_KEY")
+    if not base or not key:
+        return None
+    headers = {"X-Api-Key": key}
+    if os.environ.get("COGNEE_TENANT_ID"):
+        headers["X-Tenant-Id"] = os.environ["COGNEE_TENANT_ID"]
+    return base, headers
+
+
+def _cognee_cloud_store(text: str) -> None:
+    base, headers = _cognee_cloud()
+    try:  # one-step add + cognify on Cognee Cloud
+        httpx.post(f"{base}/api/v1/remember", headers=headers, data={"datasetName": COGNEE_DATASET},
+                   files=[("raw_data", (None, text))], timeout=30).raise_for_status()
+    except httpx.HTTPError as exc:
+        log.warning("cognee cloud remember failed: %s", exc)
+
+
+def cognee_insight(persona: str, role: str) -> str | None:
+    """Ask Cognee's graph which earlier attack is most likely to work on this person (None if unavailable)."""
+    if _cognee_cloud() is None:
+        return None
+    base, headers = _cognee_cloud()
+    query = (f"Which recruiter pretext, hook and bait worked best in earlier drills, and what should the next drill "
+             f"try on a {role}? Answer in one sentence.")
+    try:
+        r = httpx.post(f"{base}/api/v1/search", headers=headers, timeout=8,
+                       json={"query": query, "search_type": "GRAPH_COMPLETION", "datasets": [COGNEE_DATASET]})
+        r.raise_for_status()
+        body = r.json()
+        item = body[0] if isinstance(body, list) and body else body
+        text = item.get("search_result") if isinstance(item, dict) else item
+        if isinstance(text, list):
+            text = text[0] if text else ""
+        return str(text)[:300] or None
+    except (httpx.HTTPError, ValueError, KeyError, IndexError, TypeError) as exc:
+        log.warning("cognee cloud search failed: %s", exc)
+        return None
+
+
 def remember(drill: dict) -> None:
     memory = json.loads(MEMORY_FILE.read_text(encoding="utf-8")) if MEMORY_FILE.exists() else []
     record = {
@@ -172,6 +214,9 @@ def remember(drill: dict) -> None:
     memory.append(record)
     MEMORY_FILE.parent.mkdir(exist_ok=True)
     MEMORY_FILE.write_text(json.dumps(memory, indent=2), encoding="utf-8")
+    if _cognee_cloud() is not None:
+        threading.Thread(target=_cognee_cloud_store, args=(_cognee_text(record),), daemon=True).start()
+        return
     cognee = _cognee()
     if cognee is None:
         log.info("cognee not configured; memory kept in %s only", MEMORY_FILE.name)

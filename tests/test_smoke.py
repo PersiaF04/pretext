@@ -394,3 +394,22 @@ def test_linkedin_headline_lands_in_the_email():
 
     out = compose_attack({"first_name": "Alex", "hook": "Loved your repo.", "linkedin_headline": "Staff Engineer at Acme, London", "sources": []})
     assert "I also saw on LinkedIn that you're Staff Engineer at Acme, London." in out["email_body"]
+
+
+def test_cognee_cloud_remember_and_insight(monkeypatch, tmp_path):
+    from app import integrations
+
+    monkeypatch.setattr(integrations, "MEMORY_FILE", tmp_path / "memory.json")
+    monkeypatch.setenv("COGNEE_SERVICE_URL", "https://tenant-x.aws.cognee.ai/")
+    monkeypatch.setenv("COGNEE_API_KEY", "k")
+    calls = []
+
+    def fake_post(url, headers=None, data=None, files=None, json=None, timeout=None):
+        calls.append((url, headers, data, json))
+        body = [{"search_result": ["Use a flattering recruiter hook about their latest project."]}] if url.endswith("/search") else {}
+        return integrations.httpx.Response(200, json=body, request=integrations.httpx.Request("POST", url))
+
+    monkeypatch.setattr(integrations.httpx, "post", fake_post)
+    integrations._cognee_cloud_store("Drill on ffion: outcome caught.")
+    assert calls[0][0] == "https://tenant-x.aws.cognee.ai/api/v1/remember" and calls[0][1] == {"X-Api-Key": "k"}
+    assert integrations.cognee_insight("ffion", "Senior Wallet Engineer").startswith("Use a flattering recruiter hook")

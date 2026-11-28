@@ -616,7 +616,8 @@ def scorecard(drill: str | None = None):
 @app.get("/api/memory/{persona}")
 def memory(persona: str):
     nxt = integrations.recall(persona)
-    return {"next": nxt[-1] if nxt else None}
+    role = PERSONAS.get(persona, {}).get("role", "engineer")
+    return {"next": nxt[-1] if nxt else None, "insight": integrations.cognee_insight(persona, role)}
 
 
 @app.get("/qr", response_class=HTMLResponse)
