@@ -427,6 +427,12 @@ def tollbridge_action(request: Request, key: str):
 # --- Stage view: three acts and the leaderboard -----------------------------------------------------
 
 
+@app.get("/split/{drill_id}", response_class=HTMLResponse)
+def split(request: Request, drill_id: str):
+    drill = _drill_or_404(drill_id)
+    return _render(request, "split.html", drill_id=drill_id, who=PERSONAS[drill["persona"]]["name"])
+
+
 @app.get("/stage", response_class=HTMLResponse)
 def stage(request: Request, drill: str | None = None):
     return _render(request, "stage.html", drill_id=drill or "", personas=PERSONAS, weaknesses=WEAKNESSES,
