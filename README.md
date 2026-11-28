@@ -44,6 +44,7 @@ Everything in the simulated world is fictional.
 
 ```powershell
 uv sync
+uv sync --extra cognee     # optional: Cognee memory (needs LLM_API_KEY in .env)
 cp .env.example .env        # add keys; everything falls back to cached runs without them
 ./run.ps1                   # app on :8000 plus a cloudflared tunnel
 # put the tunnel's https URL in PUBLIC_URL in .env, then restart the app
