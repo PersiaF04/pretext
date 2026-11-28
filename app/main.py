@@ -1,5 +1,6 @@
 """Pretext: one app serving the whole simulated world, the trainee's laptop, and the stage view."""
 
+import json
 import logging
 import re
 import os
@@ -243,7 +244,7 @@ def _dare_research(github: str | None, linkedin: str | None) -> None:
                        on_step=lambda st: record.update(step=st))
     target = github or f"{public_url()}/profiles/ffion"
     try:
-        recon = holo.recon(target, hooks, 1, linkedin)
+        recon = holo.recon(target, hooks, 1, linkedin, saved_linkedin_url(linkedin))
         _dare[key] = {"t": time.time(), "recon": recon, "holo": {**record, "status": "done", "say": recon["hook"]}}
     except Exception as exc:  # noqa: BLE001
         log.warning("dare research failed: %s", exc)
@@ -293,7 +294,7 @@ def _run_attack_prep(drill_id: str) -> None:
         recon = dict(warm["recon"])
     else:
         recon = _holo_role(
-            drill_id, "recon", lambda h: holo.recon(target, h, level, linkedin), lambda: _cached_recon(drill), timeout or (150.0 if linkedin else None)
+            drill_id, "recon", lambda h: holo.recon(target, h, level, linkedin, saved_linkedin_url(linkedin)), lambda: _cached_recon(drill), timeout or (150.0 if linkedin else None)
         )
         rec = (state.get(drill_id).get("holo") or {}).get("recon") or {}
         if dare and rec.get("status") == "done":
@@ -650,6 +651,27 @@ def holo_screen(drill_id: str, role: str = ""):
 @app.get("/healthz")
 def healthz():
     return {"ok": True, "holo": holo.enabled()}
+
+
+SAVED = Path(__file__).resolve().parent.parent / "data" / "saved"
+
+
+def _linkedin_slug(url: str) -> str:
+    return url.rstrip("/").split("/in/")[-1].split("/")[0].lower() if url and "/in/" in url else ""
+
+
+def saved_linkedin_url(url: str | None) -> str | None:
+    """A judge-provided saved copy of their LinkedIn page, served locally (LinkedIn blocks cloud browsers)."""
+    slug = _linkedin_slug(url or "")
+    return f"{public_url()}/saved/linkedin/{slug}" if slug and (SAVED / f"linkedin-{slug}.json").exists() else None
+
+
+@app.get("/saved/linkedin/{slug}", response_class=HTMLResponse)
+def saved_linkedin(request: Request, slug: str):
+    f = SAVED / f"linkedin-{slug.lower()}.json"
+    if not f.exists():
+        raise HTTPException(404)
+    return _render(request, "saved_linkedin.html", li=json.loads(f.read_text(encoding="utf-8")))
 
 
 @app.post("/admin/research")
