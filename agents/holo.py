@@ -8,6 +8,7 @@ Without HAI_API_KEY (or if a run fails), callers fall back to cached demo data.
 
 import os
 import re
+import threading
 from dataclasses import dataclass, field
 from typing import Callable
 
@@ -27,6 +28,51 @@ class Hooks:
     on_live: Callable[[str], None] = lambda url: None
     on_say: Callable[[str], None] = lambda text: None
     on_finding: Callable[[str, str], None] = field(default=lambda key, evidence: None)
+    on_step: Callable[[dict], None] = field(default=lambda step: None)
+
+
+HIDDEN_TOOLS = {"narrate", "record_finding", "update_plan", "list_memories", "read_memory", "save_memory"}
+
+
+def _latest_step(events: list) -> dict:
+    """Holo's latest screen, thought and action from a batch of session events."""
+    step: dict = {}
+    for e in events:
+        d = e.model_dump(mode="json").get("data") or {}
+        if d.get("kind") == "observation_event" and (d.get("image") or {}).get("source"):
+            meta = d.get("metadata") or {}
+            step.update(src=d["image"]["source"], title=meta.get("title") or "", url=meta.get("url") or "")
+        elif d.get("kind") == "policy_event":
+            thought = (d.get("reasoning_content") or d.get("content") or "").strip()
+            if thought:
+                step["thought"] = thought[:240]
+            for req in d.get("tool_reqs") or []:
+                if req.get("tool_name") in HIDDEN_TOOLS:
+                    continue
+                args = req.get("args") or {}
+                what = args.get("element") or args.get("text") or args.get("url") or ""
+                verb = req["tool_name"].replace("_web", "").replace("_", " ")
+                step.update(action=f"{verb}: {what}"[:120], x=args.get("x"), y=args.get("y"))
+    return step
+
+
+def _watch(client: Client, session_id: str, hooks: Hooks, done: threading.Event) -> None:
+    """Follow the session's events and report Holo's screen, thought and action as they happen."""
+    index, last = 0, {}
+    while not done.is_set():
+        try:
+            ch = client.sessions.get_session_changes(session_id, from_index=index, wait_for_seconds=2)
+        except Exception:  # noqa: BLE001 - a poll blip must not end the run
+            done.wait(1.5)
+            continue
+        events = (ch.new_events if ch else None) or []
+        if not events:
+            continue
+        index = (ch.first_index or index) + len(events)
+        step = {**last, **_latest_step(events)}
+        if step != last:
+            last = step
+            hooks.on_step(step)
 
 
 class Recon(BaseModel):
@@ -127,7 +173,12 @@ def _run(agent: Agent, task: str, hooks: Hooks, max_steps: int, max_time_s: floa
     _attach_tool_definitions(params, normalized)
     session = client.sessions.create_session(**params)
     hooks.on_live(session.agent_view_url or f"https://platform.hcompany.ai/agent-view/{session.id}")
-    result = wait_for_session(client, session.id, timeout_seconds=max_time_s + 60, tools=normalized)
+    done = threading.Event()
+    threading.Thread(target=_watch, args=(client, session.id, hooks, done), daemon=True).start()
+    try:
+        result = wait_for_session(client, session.id, timeout_seconds=max_time_s + 60, tools=normalized)
+    finally:
+        done.set()
     if not isinstance(result.answer, dict):
         raise RuntimeError(f"no structured answer (status={result.status})")
     return result.answer
@@ -223,3 +274,27 @@ def coach(laptop_url: str, hooks: Hooks) -> dict:
         "Finish with a one-sentence summary."
     )
     return Coaching.model_validate(_run(agent, task, hooks, 12, 150, [])).model_dump()
+
+
+class Shared(BaseModel):
+    shown: bool
+    summary: str
+
+
+def screen_share(take_home_url: str, hooks: Hooks) -> dict:
+    """Holo is the fake recruiter's screen-share: it walks the trainee through the take-home in the 'interview'."""
+    agent = Agent(
+        name="pretext-share",
+        description="Presents a take-home challenge on screen during a fictional recruiting call.",
+        instructions=RED_TEAM + "You are sharing your screen in a video interview. Move slowly so the viewer can follow."
+        + NARRATE,
+        environments=[_browser(take_home_url)],
+        model=FAST_MODEL,
+        answer_format=Shared.model_json_schema(),
+    )
+    task = (
+        f"Open {take_home_url}. Scroll through the README at a calm pace, then click on the setup command so it is "
+        "highlighted. Narrate like a friendly recruiter: what the challenge is, and that setup is one quick command. "
+        "Stop once the setup command is highlighted."
+    )
+    return Shared.model_validate(_run(agent, task, hooks, 10, 90, [])).model_dump()

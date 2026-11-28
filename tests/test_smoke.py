@@ -246,3 +246,32 @@ def test_zendesk_ticket_follows_the_drill(client, monkeypatch):
     assert tag[1].endswith("/tickets/update_many.json?ids=42")
     assert tag[3] == {"ticket": {"additional_tags": ["pretext-breach"]}}
     assert coached[3]["ticket"]["status"] == "solved" and "Take-home test" in coached[3]["ticket"]["comment"]["body"]
+
+
+def test_holo_steps_are_read_from_session_events():
+    from types import SimpleNamespace
+    from agents.holo import _latest_step
+
+    def ev(data):
+        return SimpleNamespace(model_dump=lambda mode=None: {"data": data})
+
+    step = _latest_step([
+        ev({"kind": "observation_event", "image": {"source": "https://agp.eu.hcompany.ai/x.png"},
+            "metadata": {"title": "Tollbridge Exchange · Admin", "url": "https://t/tollbridge"}}),
+        ev({"kind": "policy_event", "reasoning_content": "The wallet page needs one approval.",
+            "tool_reqs": [{"tool_name": "narrate", "args": {"update": "hidden"}},
+                          {"tool_name": "click_web", "args": {"x": 0.157, "y": 0.469, "element": "Withdraw now button"}}]}),
+    ])
+    assert step == {"src": "https://agp.eu.hcompany.ai/x.png", "title": "Tollbridge Exchange · Admin", "url": "https://t/tollbridge",
+                    "thought": "The wallet page needs one approval.", "action": "click: Withdraw now button", "x": 0.157, "y": 0.469}
+
+
+def test_holo_screen_404_without_a_live_frame(client):
+    drill = state.create_drill("J", "ffion")
+    assert client.get(f"/api/drills/{drill['id']}/screen").status_code == 404
+
+
+def test_joining_the_call_starts_holos_screen_share(client):
+    drill = state.create_drill("J", "ffion")
+    assert client.post(f"/api/drills/{drill['id']}/event/call_shown").json() == {"ok": True}
+    assert _wait(lambda: (state.get(drill["id"])["holo"].get("share") or {}).get("status") == "cached")

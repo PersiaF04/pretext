@@ -7,9 +7,10 @@ import time
 from pathlib import Path
 from typing import Callable
 
+import httpx
 from dotenv import load_dotenv
 from fastapi import FastAPI, Form, HTTPException, Request
-from fastapi.responses import HTMLResponse, JSONResponse, PlainTextResponse, RedirectResponse
+from fastapi.responses import HTMLResponse, JSONResponse, PlainTextResponse, RedirectResponse, Response
 from fastapi.templating import Jinja2Templates
 import segno
 
@@ -108,6 +109,7 @@ def _holo_role(
                 on_live=live(lambda url: _set_holo(drill_id, role, status="running", live=url)),
                 on_say=live(lambda text: _set_holo(drill_id, role, say=text)),
                 on_finding=live(lambda key, ev: state.add_event(drill_id, f"blast:{key}", ev, prefer=True)),
+                on_step=live(lambda step: _set_holo(drill_id, role, step=step)),
             )
             result = run(hooks) if timeout is None else _run_with_timeout(lambda: run(hooks), timeout)
             _set_holo(drill_id, role, status="done", **_final_say(drill_id, role, result))
@@ -245,6 +247,8 @@ def laptop_event(drill_id: str, kind: str):
         raise HTTPException(400)
     if not any(e["kind"] == kind for e in state.get(drill_id)["events"]):
         state.add_event(drill_id, kind, LAPTOP_EVENTS[kind])
+        if kind == "call_shown":  # the fake interview starts: Holo becomes the recruiter's screen-share
+            threading.Thread(target=_run_share, args=(drill_id,), daemon=True).start()
     return {"ok": True}
 
 
@@ -298,6 +302,11 @@ def canary_hit(drill_id: str):
     integrations.zendesk_breach(state.get(drill_id))
     threading.Thread(target=_run_breach, args=(drill_id,), daemon=True).start()
     return {"status": "caught"}
+
+
+def _run_share(drill_id: str) -> None:
+    url = f"{public_url()}/halden/take-home/{drill_id}"
+    _holo_role(drill_id, "share", lambda h: holo.screen_share(url, h), lambda: {"shown": True, "summary": "cached"})
 
 
 def _cached_blast(drill_id: str) -> dict:
@@ -390,6 +399,27 @@ def qr(request: Request):
     url = f"{public_url()}/join"
     svg = segno.make(url, error="m").svg_inline(scale=12, omitsize=True, dark="#151c26", light="#f2f5f9")
     return _render(request, "qr.html", url=url, svg=svg)
+
+
+_frames: dict[str, bytes] = {}
+
+
+@app.get("/api/drills/{drill_id}/screen")
+def holo_screen(drill_id: str, role: str = ""):
+    """Holo's latest screenshot for the stage. The image URL needs our H key, so we fetch it server-side."""
+    roles = _drill_or_404(drill_id).get("holo") or {}
+    pick = roles.get(role) if role else next((r for r in roles.values() if r.get("status") == "running" and r.get("step")), None)
+    src = ((pick or {}).get("step") or {}).get("src")
+    if not src or not src.startswith("https://agp.") or not holo.enabled():
+        raise HTTPException(404, "No live Holo screen")
+    if src not in _frames:
+        r = httpx.get(src, headers={"Authorization": f"Bearer {os.environ['HAI_API_KEY']}"}, timeout=15, follow_redirects=True)
+        if r.status_code != 200:
+            raise HTTPException(502, "Holo screenshot unavailable")
+        if len(_frames) > 200:
+            _frames.clear()
+        _frames[src] = r.content
+    return Response(_frames[src], media_type="image/png", headers={"Cache-Control": "max-age=300"})
 
 
 @app.get("/healthz")

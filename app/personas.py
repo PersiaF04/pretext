@@ -143,6 +143,7 @@ CACHED_COACH = {
 HOLO_ROLES = {
     "recon": "Recon: reads the trainee's public footprint",
     "campaign": "Campaign: sends the email from the attacker's webmail",
+    "share": "Screen-share: presents the take-home in the fake interview call",
     "blast": "Attacker: explores Tollbridge with the stolen session",
     "coach": "Coach: reviews the inbox and points at every red flag",
 }
