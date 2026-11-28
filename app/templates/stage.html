@@ -67,19 +67,19 @@ svg.threads { position: absolute; inset: 0; width: 100%; height: 100%; pointer-e
 .map .lit .ctl { opacity: 1; }
 .held { color: var(--safe); }
 /* Act 3: flight recorder */
-.top3 { display: grid; grid-template-columns: 6fr 6fr; gap: 40px; align-items: end; border-bottom: 2px solid var(--ink); padding-bottom: 20px; }
-.clock { font: 600 clamp(5rem, 12vw, 10rem)/.85 "IBM Plex Mono", monospace; letter-spacing: -.05em; }
+.top3 { display: grid; grid-template-columns: 5fr 7fr; gap: 40px; align-items: end; border-bottom: 2px solid var(--ink); padding-bottom: 16px; }
+.clock { font: 600 clamp(4rem, 8vw, 7rem)/.85 "IBM Plex Mono", monospace; letter-spacing: -.05em; }
 .clock.bad span { color: var(--hit); }
 .clock.good { color: var(--safe); font-size: clamp(3rem, 7vw, 6rem); }
-.tl { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(110px, 1fr); border-top: 1px solid var(--rule); margin-top: 44px; overflow-x: auto; }
-.ev { overflow-wrap: anywhere; border-left: 1px solid var(--rule); padding: 16px 12px 8px; position: relative; min-height: 130px; font-size: 13px; color: var(--ink2); }
+.tl { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(110px, 1fr); border-top: 1px solid var(--rule); margin-top: 28px; padding-left: 8px; overflow-x: auto; }
+.ev { overflow-wrap: anywhere; border-left: 1px solid var(--rule); padding: 16px 12px 8px; position: relative; min-height: 96px; font-size: 13px; color: var(--ink2); }
 .ev::before { content: ""; position: absolute; top: -6px; left: -6px; width: 11px; height: 11px; border-radius: 50%; background: var(--ground); border: 2px solid var(--ink2); }
 .ev .t { font: 600 13px "IBM Plex Mono", monospace; color: var(--ink); display: block; }
 .ev.slip::before { background: var(--hit); border-color: var(--hit); width: 15px; height: 15px; top: -8px; left: -8px; }
 .ev.slip, .ev.slip .t { color: var(--hit-text); font-weight: 600; }
 .ev.after::before { border-color: var(--hit); }
 .ev.win::before { background: var(--safe); border-color: var(--safe); }
-.flags { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; margin-top: 36px; }
+.flags { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; margin-top: 20px; }
 .flag { background: var(--surface); border-top: 4px solid var(--wait); padding: 16px; }
 .flag .src { color: var(--wait); }
 .flag p { margin: 6px 0 0; color: var(--ink2); font-size: 14px; }
@@ -137,9 +137,9 @@ td.hook { color: var(--ink2); max-width: 40ch; }
         <g id="g-{{ key }}"><line class="edge" x1="340" y1="235" x2="{{ x }}" y2="{{ y }}"/>
           <circle class="node" cx="{{ x }}" cy="{{ y }}" r="26"/>
           <text x="{{ x }}" y="{{ y - 38 }}" text-anchor="middle">{{ name }}</text>
-          <text class="ctl" x="{{ x }}" y="{{ y + 48 }}" text-anchor="middle">fix: {{ w.fix }}</text></g>
+          <text class="ctl" x="{{ x }}" y="{{ y + 52 if y > 300 else y - 58 }}" text-anchor="middle">fix: {{ w.fix }}</text></g>
         {% endfor %}
-        <g id="g-laptop-node"><circle class="node" cx="340" cy="235" r="22"/><text x="372" y="228">Laptop</text></g>
+        <g id="g-laptop-node"><circle class="node" cx="340" cy="235" r="22"/><text x="304" y="228" text-anchor="end">Laptop</text></g>
         <circle cx="340" cy="330" r="36" fill="oklch(96% .01 245)"/>
         <text id="who" x="340" y="335" text-anchor="middle" style="fill:oklch(24% .03 245);font-weight:500;stroke:none"></text>
       </svg>

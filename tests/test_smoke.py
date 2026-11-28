@@ -106,7 +106,7 @@ def test_live_holo_hooks_reach_the_stage(client, monkeypatch):
     drill = state.create_drill("J", "ffion")
     main._run_breach(drill["id"])
     d = state.get(drill["id"])
-    assert d["holo"]["blast"] == {"status": "done", "live": "https://platform.hcompany.ai/agent-view/abc", "say": "Trying the wallet page"}
+    assert d["holo"]["blast"] == {"status": "done", "live": "https://platform.hcompany.ai/agent-view/abc", "say": "s"}  # closing line = the run's summary
     assert any(e["kind"] == "blast:withdrawal" and "4,812" in e["detail"] for e in d["events"])
 
 
@@ -206,4 +206,4 @@ def test_slow_real_profile_recon_falls_back_to_cached(client, monkeypatch):
     d = state.get(drill["id"])
     assert d["holo"]["recon"]["status"] == "cached"
     assert d["recon"] == main.CACHED_RECON["ffion"]
-    assert "say" not in d["holo"]["recon"]
+    assert d["holo"]["recon"]["say"] == main.CACHED_RECON["ffion"]["hook"]  # the closing line, never the late narration

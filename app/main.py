@@ -77,6 +77,17 @@ def _run_with_timeout(run: Callable[[], dict], timeout: float) -> dict:
     return box["result"]
 
 
+def _final_say(drill_id: str, role: str, result: dict) -> dict:
+    """A closing line for the stage strip, so every role ends on something Holo did, not its generic label."""
+    if not isinstance(result, dict):
+        return {}
+    if role == "campaign":
+        subject = (state.get(drill_id).get("recon") or {}).get("email_subject")
+        return {"say": f"Sent: {subject}"} if subject else {}
+    line = result.get("summary") or result.get("hook")
+    return {"say": line[:200]} if line else {}
+
+
 def _holo_role(
     drill_id: str,
     role: str,
@@ -99,7 +110,7 @@ def _holo_role(
                 on_finding=live(lambda key, ev: state.add_event(drill_id, f"blast:{key}", ev, prefer=True)),
             )
             result = run(hooks) if timeout is None else _run_with_timeout(lambda: run(hooks), timeout)
-            _set_holo(drill_id, role, status="done")
+            _set_holo(drill_id, role, status="done", **_final_say(drill_id, role, result))
             return result
         except Exception as exc:  # noqa: BLE001 - any failure falls back to the cached run
             stale.set()
@@ -107,7 +118,7 @@ def _holo_role(
     _set_holo(drill_id, role, status="running")
     time.sleep(2)  # let the role show as running on stage
     result = fallback()
-    _set_holo(drill_id, role, status="cached")
+    _set_holo(drill_id, role, status="cached", **_final_say(drill_id, role, result))
     return result
 
 
