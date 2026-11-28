@@ -285,3 +285,15 @@ def test_take_home_page_renders_run_button(client):
     assert "Run in terminal" in page.text and "./setup.sh" in page.text and "README.md" in page.text
     assert "/halden/take-home/" in client.get(f"/laptop/{drill_id}").text
     assert client.get("/halden/take-home/nope").status_code == 404
+
+
+def test_prewarmed_recon_is_reused_without_a_new_holo_session(client, monkeypatch):
+    monkeypatch.setattr(main.holo, "enabled", lambda: True)
+    monkeypatch.setattr(main.holo, "recon", lambda *a, **k: (_ for _ in ()).throw(AssertionError("recon should not run")))
+    monkeypatch.setattr(main.holo, "send_campaign", lambda url, recon, hooks: {"sent": True})
+    warm = {**main.CACHED_RECON["ffion"], "hook": "warm hook"}
+    monkeypatch.setitem(main._warm, "ffion", {"t": time.time(), "recon": warm, "holo": {"status": "done", "live": "https://x/agent-view"}})
+    drill = state.create_drill("J", "ffion")
+    main._run_attack_prep(drill["id"])
+    d = state.get(drill["id"])
+    assert d["recon"]["hook"] == "warm hook" and d["holo"]["recon"]["status"] == "done" and d["campaign_sent"]
