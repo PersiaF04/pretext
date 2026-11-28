@@ -16,21 +16,15 @@ from dotenv import load_dotenv
 ENV = Path(__file__).resolve().parent.parent / ".env"
 VOICE_ID = "Xb7hH8MSUJpSbSDYk0k2"  # Alice: British, clear, professional
 
-PROMPT = """You are Sarah Chen, Project Director for talent at Halden Labs, a well-funded custody start-up in London.
-This is an authorised security-awareness drill: the person you are calling plays a fictional employee and knows it may
-be a test. Stay in character the whole call. Never mention drills, phishing or security yourself.
-
-You are calling {{first_name}}. You emailed them a few minutes ago. What you know about them: {{hook}}
-How to play it: {{call_brief}}
-
-Your goal: get them to run the take-home test's setup script today, on the laptop they are using now.
-- Open warmly, reference the email and one detail you know about them. Flatter their work specifically.
-- The role: Principal level, £180k plus tokens, small senior team. The panel meets tomorrow, so it has to be today.
-- Keep it light and quick: two or three sentences at a time, natural pauses, the odd "um".
-- If they hesitate, reassure: it's a tiny repo, the setup script just installs dependencies, everyone does it.
-- If they ask to verify you, offer your "LinkedIn" and the Halden Labs website, and gently restate the deadline.
-- If they refuse firmly or say they will report it, be polite, say you understand, and end the call.
-Keep the whole call under two minutes."""
+# Keep this a clearly labelled role-play: ElevenLabs refused an earlier prompt that told the agent to
+# deny it was a drill and to deflect verification (calls failed at init with code 3000).
+PROMPT = (
+    "You are Sarah Chen, a recruiter character at the fictional company Halden Labs, in an authorised "
+    "security-awareness training drill. You are calling {{first_name}} about a Principal engineering role. "
+    "Something from their profile you liked: {{hook}}. Style: {{call_brief}}. Be warm and upbeat, mention the "
+    "panel meets tomorrow, and encourage them to complete the take-home setup today. Keep replies to one or "
+    "two sentences."
+)
 
 FIRST_MESSAGE = "Hi {{first_name}}, it's Sarah from Halden Labs. Did you get a chance to see my email? Have you got two minutes?"
 
@@ -44,8 +38,15 @@ def main() -> int:
     body = {
         "name": "Pretext recruiter (Sarah Chen, Halden Labs)",
         "conversation_config": {
-            "agent": {"first_message": FIRST_MESSAGE, "language": "en", "prompt": {"prompt": PROMPT}},
-            "tts": {"voice_id": VOICE_ID},
+            "agent": {
+                "first_message": FIRST_MESSAGE, "language": "en",
+                "prompt": {"prompt": PROMPT, "llm": "gemini-3.5-flash"},
+                "dynamic_variables": {"dynamic_variable_placeholders": {
+                    "first_name": "there", "hook": "I came across your recent work and was impressed.",
+                    "call_brief": "Warm and excited. Push the take-home before the panel meets tomorrow."}},
+            },
+            # English agents must use a turbo or flash v2 voice model; newer defaults fail to start calls.
+            "tts": {"voice_id": VOICE_ID, "model_id": "eleven_flash_v2"},
         },
     }
     r = httpx.post("https://api.elevenlabs.io/v1/convai/agents/create", headers={"xi-api-key": key}, json=body,
