@@ -33,6 +33,13 @@ def test_world_pages_render(client):
         assert client.get(path).status_code == 200, path
 
 
+def test_qr_page_encodes_join_url(client, monkeypatch):
+    monkeypatch.setenv("PUBLIC_URL", "https://demo.example")
+    r = client.get("/qr")
+    assert r.status_code == 200
+    assert "<svg" in r.text and "https://demo.example/join" in r.text
+
+
 def test_bitten_drill_records_blast_radius(client):
     r = client.post("/join", data={"judge": "Test judge", "persona": "ffion"}, follow_redirects=False)
     drill_id = r.headers["location"].rsplit("/", 1)[1]
