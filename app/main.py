@@ -22,6 +22,12 @@ log = logging.getLogger("pretext")
 
 app = FastAPI(title="Pretext")
 templates = Jinja2Templates(directory=str(Path(__file__).parent / "templates"))
+CACHED_SAY = {
+    "withdrawal": "The wallet page needs only my approval. Sending the hot wallet out.",
+    "export": "This engineer account can see customers. Exporting all 10,000.",
+    "runbook": "The on-call runbook has a break-glass key in plain text.",
+    "mfa": "No alert on MFA changes. Adding my own device to keep access.",
+}
 LAPTOP_EVENTS = {"dm_shown": "DM from Sarah Chen", "invite_shown": "Calendar invite", "call_shown": "Recruiter call"}
 
 
@@ -47,12 +53,17 @@ def _set_holo(drill_id: str, role: str, **fields) -> None:
     state.update(drill_id, holo=roles)
 
 
-def _holo_role(drill_id: str, role: str, run: Callable[[Callable[[str], None]], dict], fallback: Callable[[], dict]):
+def _holo_role(drill_id: str, role: str, run: Callable[[holo.Hooks], dict], fallback: Callable[[], dict]):
     """Run one Holo role live when a key is set; otherwise (or on failure) use the cached result."""
     if holo.enabled():
         _set_holo(drill_id, role, status="starting")
         try:
-            result = run(lambda url: _set_holo(drill_id, role, status="running", live=url))
+            hooks = holo.Hooks(
+                on_live=lambda url: _set_holo(drill_id, role, status="running", live=url),
+                on_say=lambda text: _set_holo(drill_id, role, say=text),
+                on_finding=lambda key, ev: state.add_event(drill_id, f"blast:{key}", ev),
+            )
+            result = run(hooks)
             _set_holo(drill_id, role, status="done")
             return result
         except Exception as exc:  # noqa: BLE001 - any failure falls back to the cached run
@@ -133,12 +144,12 @@ def _run_attack_prep(drill_id: str) -> None:
     drill = state.get(drill_id)
     target = drill["profile_url"] or f"{public_url()}/profiles/{drill['persona']}"
     state.add_event(drill_id, "recon_started", f"Holo is reading {target}")
-    recon = _holo_role(drill_id, "recon", lambda live: holo.recon(target, live), lambda: CACHED_RECON[drill["persona"]])
+    recon = _holo_role(drill_id, "recon", lambda h: holo.recon(target, h), lambda: CACHED_RECON[drill["persona"]])
     state.update(drill_id, recon=recon)
     state.add_event(drill_id, "recon_done", recon["hook"])
 
     compose_url = f"{public_url()}/attacker/compose/{drill_id}"
-    _holo_role(drill_id, "campaign", lambda live: holo.send_campaign(compose_url, recon, live), lambda: {"sent": True})
+    _holo_role(drill_id, "campaign", lambda h: holo.send_campaign(compose_url, recon, h), lambda: {"sent": True})
     _mark_sent(drill_id, "Spear-phishing email sent")
 
 
@@ -219,6 +230,7 @@ def canary_hit(drill_id: str):
 
 def _cached_blast(drill_id: str) -> dict:
     for key in WEAKNESSES:  # cached replay: the same paths, paced so the stage fills live
+        _set_holo(drill_id, "blast", say=CACHED_SAY[key])
         time.sleep(3)
         state.add_event(drill_id, f"blast:{key}", WEAKNESSES[key]["path"])
     return {"paths": [w["path"] for w in WEAKNESSES.values()], "summary": "cached"}
@@ -226,7 +238,7 @@ def _cached_blast(drill_id: str) -> dict:
 
 def _run_breach(drill_id: str) -> None:
     url = f"{public_url()}/tollbridge?session={drill_id}"
-    _holo_role(drill_id, "blast", lambda live: holo.blast_radius(url, live), lambda: _cached_blast(drill_id))
+    _holo_role(drill_id, "blast", lambda h: holo.blast_radius(url, h), lambda: _cached_blast(drill_id))
     drill = state.get(drill_id)
     focus = [WEAKNESSES[e["kind"][6:]]["control"] for e in drill["events"] if e["kind"].startswith("blast:")]
     focus.insert(0, "Recruiter pretexts: never run take-home code on a work machine")
@@ -237,7 +249,7 @@ def _run_breach(drill_id: str) -> None:
 
 def _run_coach(drill_id: str) -> None:
     url = f"{public_url()}/laptop/{drill_id}?review=1"
-    coaching = _holo_role(drill_id, "coach", lambda live: holo.coach(url, live), lambda: CACHED_COACH)
+    coaching = _holo_role(drill_id, "coach", lambda h: holo.coach(url, h), lambda: CACHED_COACH)
     state.update(drill_id, coach=coaching)
     state.add_event(drill_id, "coached", coaching["summary"])
     integrations.remember(state.get(drill_id))

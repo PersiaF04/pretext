@@ -32,6 +32,7 @@ select { font: 13px "IBM Plex Mono", monospace; background: var(--surface); colo
 .role[data-s="starting"] .dot, .role[data-s="running"] .dot { background: var(--wait); animation: pulse 1s infinite alternate; }
 .role[data-s="done"] .dot, .role[data-s="cached"] .dot { background: var(--safe); }
 .role a { color: var(--safe); margin-left: auto; }
+.desc.saying { color: var(--ink); font-style: italic; }
 @keyframes pulse { to { opacity: .35; } }
 main { padding: 40px; min-height: calc(100vh - 140px); }
 section.act { display: none; animation: enter .45s var(--ease-out); }
@@ -106,7 +107,7 @@ td.hook { color: var(--ink2); max-width: 40ch; }
 </header>
 <div class="roles" id="roles">
   {% for key, label in roles.items() %}
-  <div class="role" data-role="{{ key }}" data-s="idle"><span class="dot"></span><span><b>Holo · {{ label.split(':')[0] }}</b> {{ label.split(':')[1] }}</span><span class="live"></span></div>
+  <div class="role" data-role="{{ key }}" data-s="idle"><span class="dot"></span><span><b>Holo · {{ label.split(":")[0] }}</b> <span class="desc" data-default="{{ label.split(":")[1] }}">{{ label.split(":")[1] }}</span></span><span class="live"></span></div>
   {% endfor %}
 </div>
 <main>
@@ -190,6 +191,7 @@ function renderRoles(d) {
   document.querySelectorAll(".role").forEach((el) => {
     const r = (d && d.holo && d.holo[el.dataset.role]) || {};
     el.dataset.s = r.status || "idle";
+    const desc = el.querySelector(".desc"); desc.textContent = r.say ? `“${r.say}”` : desc.dataset.default; desc.classList.toggle("saying", !!r.say);
     el.querySelector(".live").innerHTML = r.live ? `<a href="${esc(r.live)}" target="_blank" rel="noopener">watch live</a>` : (r.status === "cached" ? "replay" : "");
   });
 }
