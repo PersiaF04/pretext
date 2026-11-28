@@ -14,7 +14,7 @@ Social-engineering drills that feel real. Holo runs the attack on your team firs
 
 ## Try it live
 
-### **[https://transcript-missed-audio-long.trycloudflare.com](https://transcript-missed-audio-long.trycloudflare.com)**
+### **[https://pretext-drill.vercel.app](https://pretext-drill.vercel.app)**
 
 One link. Press **Start a drill**, pick who you play, and do your job. Open the stage from the same page to watch Holo work.
 
