@@ -189,6 +189,7 @@ def _mark_sent(drill_id: str, detail: str) -> None:
 
 @app.get("/join", response_class=HTMLResponse)
 def join_form(request: Request):
+    threading.Thread(target=_prewarm_all, daemon=True).start()  # Holo reads every persona while the judge picks one
     return _render(request, "join.html", personas=PERSONAS)
 
 
@@ -206,15 +207,56 @@ def _cached_recon(drill: dict) -> dict:
     return holo.escalate(cached, cached["hook"]) if drill.get("level", 1) >= 2 else cached
 
 
+WARM_TTL = 1800  # a live recon of a persona's public footprint stays valid for 30 minutes
+_warm: dict[str, dict] = {}  # persona -> {"t", "recon", "holo"}: Holo's latest live recon, reused across drills
+_warm_lock = threading.Lock()
+
+
+def _warm_fresh(persona: str) -> dict | None:
+    w = _warm.get(persona)
+    return w if w and w.get("recon") and time.time() - w["t"] < WARM_TTL else None
+
+
+def _prewarm_all() -> None:
+    """Run Holo's recon on every persona ahead of time, one at a time (keeps H session slots free for drills)."""
+    if not holo.enabled() or not _warm_lock.acquire(blocking=False):
+        return
+    try:
+        for slug in PERSONAS:
+            if _warm_fresh(slug):
+                continue
+            record: dict = {}
+            hooks = holo.Hooks(on_live=lambda url, r=record: r.update(live=url),
+                               on_say=lambda text, r=record: r.update(say=text),
+                               on_step=lambda step, r=record: r.update(step=step))
+            try:
+                recon = holo.recon(f"{public_url()}/profiles/{slug}", hooks)
+                _warm[slug] = {"t": time.time(), "recon": recon, "holo": {**record, "status": "done", "say": recon["hook"]}}
+            except Exception as exc:  # noqa: BLE001 - a failed warm-up just means the drill runs recon itself
+                log.warning("prewarm %s failed: %s", slug, exc)
+    finally:
+        _warm_lock.release()
+
+
 def _run_attack_prep(drill_id: str) -> None:
     drill = state.get(drill_id)
     target = drill["profile_url"] or f"{public_url()}/profiles/{drill['persona']}"
     state.add_event(drill_id, "recon_started", f"Holo is reading {target}")
     timeout = PROFILE_RECON_TIMEOUT if drill["profile_url"] else None
     level = drill.get("level", 1)
-    recon = _holo_role(
-        drill_id, "recon", lambda h: holo.recon(target, h, level), lambda: _cached_recon(drill), timeout
-    )
+    warm = _warm_fresh(drill["persona"]) if not drill["profile_url"] and level == 1 else None
+    if warm:  # Holo already read this persona's footprint in the last 30 minutes: reuse that live result
+        roles = dict(state.get(drill_id).get("holo") or {})
+        roles["recon"] = dict(warm["holo"])
+        state.update(drill_id, holo=roles)
+        recon = dict(warm["recon"])
+    else:
+        recon = _holo_role(
+            drill_id, "recon", lambda h: holo.recon(target, h, level), lambda: _cached_recon(drill), timeout
+        )
+        rec = (state.get(drill_id).get("holo") or {}).get("recon") or {}
+        if level == 1 and not drill["profile_url"] and rec.get("status") == "done":
+            _warm[drill["persona"]] = {"t": time.time(), "recon": recon, "holo": dict(rec)}
     state.update(drill_id, recon=recon)
     state.add_event(drill_id, "recon_done", recon["hook"])
 
