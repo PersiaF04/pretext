@@ -4,7 +4,19 @@
 <title>Pretext · Live drill</title>
 {% include "_dark_head.html" %}
 <style>
-.top { display: grid; grid-template-columns: 7fr 5fr; gap: 64px; align-items: end; }
+.top { display: grid; grid-template-columns: 5fr 6fr; gap: 56px; align-items: center; }
+.top h1 { font-size: clamp(2.4rem, 3.8vw, 3.6rem); }
+.cam { margin: 0; background: var(--surface); border: 1px solid var(--rule); box-shadow: 0 24px 60px oklch(5% 0 0 / .5); }
+.cam figcaption { display: flex; gap: 10px; align-items: center; padding: 10px 14px; border-bottom: 1px solid var(--rule); font: 13px "IBM Plex Mono", monospace; color: var(--ink2); }
+.cam figcaption b { color: var(--ink); font-weight: 500; }
+.cam .real { margin-left: auto; color: var(--hit); }
+.cam .rec { width: 9px; height: 9px; border-radius: 50%; background: var(--hit); animation: blink 1s infinite alternate; }
+@keyframes blink { to { opacity: .3; } }
+.cam .shot { position: relative; aspect-ratio: 1280 / 800; overflow: hidden; background: oklch(12% .004 85); }
+.cam img { width: 100%; height: 100%; object-fit: cover; object-position: top; display: block; }
+.cam .click { position: absolute; width: 28px; height: 28px; margin: -14px 0 0 -14px; border: 3px solid var(--hit); border-radius: 50%; box-shadow: 0 0 0 8px oklch(88% .18 98 / .28); transition: left .5s cubic-bezier(.2,.7,.2,1), top .5s cubic-bezier(.2,.7,.2,1); }
+.cam .act { margin: 0; padding: 12px 14px 0; font-weight: 600; }
+.cam .why { margin: 0; padding: 4px 14px 14px; font-size: 14px; color: var(--ink2); font-style: italic; min-height: 3.2em; }
 .acts { display: flex; flex-wrap: wrap; gap: 16px; }
 .tag { margin: 0; font-weight: 600; }
 /* The evidence board: Ffion's real posts, threaded to the attack lines Holo built from them. */
@@ -23,8 +35,8 @@
 .doors { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; list-style: none; margin: 0; padding: 0; }
 .doors li { border: 1px solid var(--rule); padding: 12px 14px; font-size: 14px; color: var(--ink2); transition: background .4s, color .4s, border-color .4s; }
 .doors li i { display: block; font: normal 12px "IBM Plex Mono", monospace; color: var(--safe); margin-top: 4px; opacity: 0; transition: opacity .4s .2s; }
-.doors li.hit { background: var(--hit); border-color: var(--hit); color: oklch(18% .03 245); font-weight: 600; }
-.doors li.hit i { opacity: 1; color: oklch(22% .03 245); }
+.doors li.hit { background: var(--hit); border-color: var(--hit); color: oklch(17% .006 85); font-weight: 600; }
+.doors li.hit i { opacity: 1; color: oklch(17% .006 85); }
 .stamp.on { opacity: 1; transition: opacity .3s; }
 .replay { font: 13px "IBM Plex Mono", monospace; color: var(--ink2); background: none; border: 0; cursor: pointer; padding: 0; margin-top: 12px; text-decoration: underline; }
 .replay:focus-visible { outline: 2px solid var(--safe); outline-offset: 2px; }
@@ -46,11 +58,14 @@ footer ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: w
       <p class="kicker">Pretext · live drill</p>
       <h1>The Binance attack, rehearsed before it happens to you.</h1>
       <p class="lede">About $6 billion walked out of Binance this month through a fake job interview. Holo, H Company's computer-use agent, re-enacts it against you, safely.</p>
-    </div>
-    <div>
       <div class="acts"><a class="btn solid" href="/join">Start a drill</a><a class="btn line" href="/stage">Open the stage</a></div>
-      <p class="tag" style="margin-top:20px">ElevenLabs speaks. Holo acts. Incident.io responds. Cognee remembers.</p>
+      <p class="tag" style="margin-top:24px">ElevenLabs speaks. Holo acts. Incident.io responds. Cognee remembers.</p>
     </div>
+    <figure class="cam" aria-label="Holo's screen during a real drill">
+      <figcaption><span class="rec"></span><b>Holo · Attacker</b><span id="camTitle">Tollbridge Exchange · Admin</span><span class="real">recorded live</span></figcaption>
+      <div class="shot"><img id="camImg" src="/static/replay/attacker-00.png" alt="Holo's browser on the fake exchange admin panel"><span class="click" id="camClick"></span></div>
+      <p class="act" id="camAct"></p><p class="why" id="camWhy"></p>
+    </figure>
   </div>
 
   <div class="board" id="board" aria-label="Each line of the attack, threaded to the public post it came from">
@@ -104,7 +119,7 @@ function threads() {
   svg.innerHTML = [...posts].map((p, i) => {
     const a = p.getBoundingClientRect(), b = lines[i].getBoundingClientRect();
     const x1 = a.right - box.left, y1 = a.top - box.top + a.height / 2, x2 = b.left - box.left, y2 = b.top - box.top + b.height / 2;
-    return `<path d="M${x1},${y1} C${x1 + 80},${y1} ${x2 - 80},${y2} ${x2},${y2}"/><circle cx="${x1}" cy="${y1}" r="5" fill="oklch(64% .23 15)"/>`;
+    return `<path d="M${x1},${y1} C${x1 + 80},${y1} ${x2 - 80},${y2} ${x2},${y2}"/><circle cx="${x1}" cy="${y1}" r="5" fill="oklch(88% .18 98)"/>`;
   }).join("");
   return svg.querySelectorAll("path");
 }
@@ -132,6 +147,22 @@ function reset() { board.querySelectorAll(".atk").forEach((l) => { l.style.opaci
 document.getElementById("replay").onclick = () => { reset(); play(); };
 addEventListener("resize", () => { threads().forEach((p) => { p.style.strokeDasharray = "none"; }); });
 document.fonts.ready.then(play);
+</script>
+<script>
+(async () => {
+  const frames = await (await fetch("/static/replay/attacker.json")).json();
+  frames.forEach((f) => { const i = new Image(); i.src = f.img; });
+  let n = 0;
+  const show = () => {
+    const f = frames[n % frames.length]; n++;
+    document.getElementById("camImg").src = f.img;
+    document.getElementById("camTitle").textContent = f.title;
+    const c = document.getElementById("camClick"); c.style.left = (f.x * 100) + "%"; c.style.top = (f.y * 100) + "%";
+    document.getElementById("camAct").textContent = f.action;
+    document.getElementById("camWhy").textContent = f.thought ? "“" + f.thought + "”" : "";
+  };
+  show(); if (!matchMedia("(prefers-reduced-motion: reduce)").matches) setInterval(show, 3200);
+})();
 </script>
 </body>
 </html>
